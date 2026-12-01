@@ -6,7 +6,7 @@ import {
 import AppParamTypes from "components/models/AppParamTypes";
 
 import React from "react";
-import TestRenderer from "react-test-renderer";
+import { render } from "@testing-library/react";
 import { Formik, Form } from "formik";
 
 jest.mock("i18n", () => ({
@@ -86,7 +86,7 @@ describe("apps editor sensitive EnvironmentVariable field", () => {
 
 describe("IsSensitiveField tool type warning", () => {
     const renderField = (isSensitive, toolType) => {
-        const component = TestRenderer.create(
+        const { container, unmount } = render(
             <Formik
                 initialValues={{
                     tools: toolType ? [{ type: toolType }] : [],
@@ -99,8 +99,8 @@ describe("IsSensitiveField tool type warning", () => {
                 </Form>
             </Formik>
         );
-        const rendered = JSON.stringify(component.toJSON());
-        component.unmount();
+        const rendered = container.textContent;
+        unmount();
         return rendered;
     };
 

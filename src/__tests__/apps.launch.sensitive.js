@@ -1,5 +1,5 @@
 import React from "react";
-import TestRenderer, { act } from "react-test-renderer";
+import { render } from "@testing-library/react";
 import { Formik, Form, FastField } from "formik";
 
 import Text from "components/apps/launch/params/Text";
@@ -26,7 +26,7 @@ describe("sensitive EnvironmentVariable launch rendering", () => {
             is_sensitive: true,
         };
 
-        const component = TestRenderer.create(
+        const { container, unmount } = render(
             <Formik initialValues={{ value: "" }} onSubmit={() => {}}>
                 <Form>
                     <FastField name="value" component={Text} param={param} />
@@ -34,10 +34,10 @@ describe("sensitive EnvironmentVariable launch rendering", () => {
             </Formik>
         );
 
-        const input = component.root.findByType("input");
-        expect(input.props.type).toBe("password");
-        expect(input.props.autoComplete).toBe("new-password");
-        component.unmount();
+        const input = container.querySelector("input");
+        expect(input).toHaveAttribute("type", "password");
+        expect(input).toHaveAttribute("autocomplete", "new-password");
+        unmount();
     });
 
     test("Text renders a plain text input when param.is_sensitive is false", () => {
@@ -48,7 +48,7 @@ describe("sensitive EnvironmentVariable launch rendering", () => {
             is_sensitive: false,
         };
 
-        const component = TestRenderer.create(
+        const { container, unmount } = render(
             <Formik initialValues={{ value: "" }} onSubmit={() => {}}>
                 <Form>
                     <FastField name="value" component={Text} param={param} />
@@ -56,10 +56,10 @@ describe("sensitive EnvironmentVariable launch rendering", () => {
             </Formik>
         );
 
-        const input = component.root.findByType("input");
-        expect(input.props.type).toBe("text");
-        expect(input.props.autoComplete).toBeUndefined();
-        component.unmount();
+        const input = container.querySelector("input");
+        expect(input).toHaveAttribute("type", "text");
+        expect(input).not.toHaveAttribute("autocomplete");
+        unmount();
     });
 
     test("ParamsReview masks the value of a sensitive parameter", () => {
@@ -79,25 +79,22 @@ describe("sensitive EnvironmentVariable launch rendering", () => {
             },
         ];
 
-        let component;
-        act(() => {
-            component = TestRenderer.create(
-                <ParamsReview
-                    baseId="review"
-                    errors={{}}
-                    groups={groups}
-                    showAll={true}
-                    setShowAll={() => {}}
-                />
-            );
-        });
+        const { container, unmount } = render(
+            <ParamsReview
+                baseId="review"
+                errors={{}}
+                groups={groups}
+                showAll={true}
+                setShowAll={() => {}}
+            />
+        );
 
-        const rendered = JSON.stringify(component.toJSON());
+        const rendered = container.textContent;
         expect(rendered).not.toContain("super-secret-value");
         expect(rendered).toContain(
             "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022"
         );
-        component.unmount();
+        unmount();
     });
 });
 

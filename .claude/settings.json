@@ -15,6 +15,7 @@
             "Bash(npx jest *)",
             "Bash(curl -s http://localhost:3000*)",
             "Bash(lsof -ti :3000)"
-        ]
+        ],
+        "deny": ["Read(config/local.yaml)"]
     }
 }

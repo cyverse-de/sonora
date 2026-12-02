@@ -2,6 +2,9 @@
  * @jest-environment node
  */
 import http from "http";
+import { Readable } from "stream";
+import v8 from "v8";
+import vm from "vm";
 import express from "express";
 
 import uploadHandler from "../server/api/uploads";
@@ -37,13 +40,18 @@ const accessToken = {
 let terrain;
 let terrainRequests;
 let terrainResponder;
+let terrainKeepsBody;
 let sonora;
 let sonoraURL;
 
 beforeAll(async () => {
     terrain = http.createServer((req, res) => {
         const chunks = [];
-        req.on("data", (chunk) => chunks.push(chunk));
+        req.on("data", (chunk) => {
+            if (terrainKeepsBody) {
+                chunks.push(chunk);
+            }
+        });
         req.on("end", () => {
             terrainRequests.push({
                 method: req.method,
@@ -80,6 +88,7 @@ afterAll(async () => {
 
 beforeEach(() => {
     terrainRequests = [];
+    terrainKeepsBody = true;
     terrainResponder = (req, res) => {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ ok: true }));
@@ -123,6 +132,62 @@ it("streams an upload to Terrain and returns the Terrain response", async () => 
     expect(terrainRequest.headers.cookie).toBeUndefined();
     expect(terrainRequest.body).toContain("file contents");
     expect(terrainRequest.body).toContain('filename="test.txt"');
+});
+
+it("does not keep uploaded data in memory during an upload", async () => {
+    v8.setFlagsFromString("--expose-gc");
+    const gc = vm.runInNewContext("gc");
+
+    terrainKeepsBody = false;
+    const uploadSize = 256 * 1024 * 1024;
+    const chunkSize = 64 * 1024;
+    let sent = 0;
+    let memoryBefore;
+    let memoryDuring;
+
+    const body = new Readable({
+        read() {
+            if (sent === 0) {
+                gc();
+                memoryBefore = process.memoryUsage().arrayBuffers;
+            }
+
+            if (sent === uploadSize * 0.75) {
+                gc();
+                memoryDuring = process.memoryUsage().arrayBuffers;
+            }
+
+            if (sent >= uploadSize) {
+                this.push(null);
+            } else {
+                sent += chunkSize;
+                this.push(Buffer.alloc(chunkSize));
+            }
+        },
+    });
+
+    const status = await new Promise((resolve, reject) => {
+        const request = http.request(
+            `${sonoraURL}/api/upload?dest=%2Fx`,
+            {
+                method: "POST",
+                headers: {
+                    "X-Test-Logged-In": "1",
+                    "Content-Type": "application/octet-stream",
+                    "Content-Length": uploadSize,
+                },
+            },
+            (response) => {
+                response.resume();
+                response.on("end", () => resolve(response.statusCode));
+            }
+        );
+        request.on("error", reject);
+        body.pipe(request);
+    });
+
+    expect(status).toBe(200);
+    expect(memoryDuring - memoryBefore).toBeLessThan(64 * 1024 * 1024);
 });
 
 it("rejects an upload without a destination", async () => {

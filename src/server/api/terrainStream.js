@@ -58,6 +58,10 @@ export const streamTerrainRequest = async (
             headers: requestHeaders,
             body,
             duplex: body ? "half" : undefined,
+            // To follow a redirect, fetch keeps a copy of all of the request
+            // body in memory until the request completes. Large uploads then
+            // use all of the memory of the container.
+            redirect: body ? "error" : "follow",
             signal: controller.signal,
         });
     } catch (err) {

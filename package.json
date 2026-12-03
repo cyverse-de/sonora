@@ -106,7 +106,7 @@
         "@babel/core": "^7.29.7",
         "@babel/node": "^7.29.7",
         "@chromatic-com/storybook": "^5.3.1",
-        "@storybook/nextjs": "^10.6.2",
+        "@storybook/nextjs": "^11.0.2",
         "@swc/helpers": "^0.5.5",
         "@tanstack/eslint-plugin-query": "^5.107.1",
         "@testing-library/jest-dom": "^6.9.1",

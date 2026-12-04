@@ -12,7 +12,7 @@ import {
     withTranslation,
     appWithTranslation,
     Trans,
-} from "next-i18next";
+} from "next-i18next/pages";
 
 // The always-needed namespaces, mainly from the components in the global
 // toolbars, such as instant launch drawer items, bags, global search, and the

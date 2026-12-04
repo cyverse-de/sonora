@@ -138,6 +138,15 @@ it("does not keep uploaded data in memory during an upload", async () => {
     v8.setFlagsFromString("--expose-gc");
     const gc = vm.runInNewContext("gc");
 
+    // V8 frees the memory of dead ArrayBuffers on a background thread after
+    // a GC. The second GC makes sure that this step is complete, so that
+    // arrayBuffers does not include data that is not used.
+    const usedArrayBuffers = () => {
+        gc();
+        gc();
+        return process.memoryUsage().arrayBuffers;
+    };
+
     terrainKeepsBody = false;
     const uploadSize = 256 * 1024 * 1024;
     const chunkSize = 64 * 1024;
@@ -148,13 +157,11 @@ it("does not keep uploaded data in memory during an upload", async () => {
     const body = new Readable({
         read() {
             if (sent === 0) {
-                gc();
-                memoryBefore = process.memoryUsage().arrayBuffers;
+                memoryBefore = usedArrayBuffers();
             }
 
             if (sent === uploadSize * 0.75) {
-                gc();
-                memoryDuring = process.memoryUsage().arrayBuffers;
+                memoryDuring = usedArrayBuffers();
             }
 
             if (sent >= uploadSize) {

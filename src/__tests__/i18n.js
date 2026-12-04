@@ -1,3 +1,6 @@
+import fs from "fs";
+import path from "path";
+
 import React from "react";
 import { render, screen } from "@testing-library/react";
 
@@ -48,6 +51,91 @@ test("Nesting", () => {
     expect(screen.getByTestId("translated")).toHaveTextContent(
         "Collection Admins"
     );
+});
+
+test.each([
+    {
+        ns: "analyses",
+        i18nKey: "analysisCancelError",
+        options: { count: 1 },
+        expected: "Unable to stop execution of analysis. Please try again.",
+    },
+    {
+        ns: "analyses",
+        i18nKey: "analysisCancelError",
+        options: { count: 2 },
+        expected: "1 or more analyses could not be stopped. Please try again.",
+    },
+    {
+        ns: "data",
+        i18nKey: "uploadFailed",
+        options: { count: 1 },
+        expected: "1 file failed to upload",
+    },
+    {
+        ns: "data",
+        i18nKey: "uploadFailed",
+        options: { count: 3 },
+        expected: "3 files failed to upload",
+    },
+    {
+        ns: "data",
+        i18nKey: "selectionSuggestion",
+        options: { context: "file", count: 1 },
+        expected: "Select a file",
+    },
+    {
+        ns: "data",
+        i18nKey: "selectionSuggestion",
+        options: { context: "file", count: 0 },
+        expected: "Select files",
+    },
+    {
+        ns: "data",
+        i18nKey: "selectionSuggestion",
+        options: { context: "any", count: 1 },
+        expected: "Select a resource",
+    },
+    {
+        ns: "data",
+        i18nKey: "selectionSuggestion",
+        options: { context: "any", count: 0 },
+        expected: "Select resources",
+    },
+    {
+        ns: "collections",
+        i18nKey: "allCollections",
+        options: {},
+        expected: "All Collections",
+    },
+])("Plurals: $ns:$i18nKey with $options", ({ expected, ...props }) => {
+    renderTranslated(props);
+
+    expect(screen.getByTestId("translated").textContent).toBe(expected);
+});
+
+test("Locale files do not use the i18next v3 `_plural` key suffix", () => {
+    // i18next v21+ does not use `_plural` keys, and does not report them.
+    const localesDir = path.resolve("public/static/locales");
+    const pluralKeys = [];
+
+    for (const lng of fs.readdirSync(localesDir)) {
+        const lngDir = path.join(localesDir, lng);
+
+        for (const file of fs.readdirSync(lngDir)) {
+            const translations = JSON.parse(
+                fs.readFileSync(path.join(lngDir, file), "utf8")
+            );
+
+            for (const key of Object.keys(translations)) {
+                if (key.endsWith("_plural")) {
+                    pluralKeys.push(`${lng}/${file}: ${key}`);
+                }
+            }
+        }
+    }
+
+    expect(pluralKeys).toEqual([]);
 });
 
 function TransComponents() {

@@ -284,7 +284,7 @@ export default function PathListAutomation(props) {
                                             component={MultiInputSelector}
                                             height="25vh"
                                             label={t(
-                                                "suggestionSelection_any_plural"
+                                                "selectionSuggestion_any_other"
                                             )}
                                         />
                                     </Grid>

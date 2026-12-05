@@ -8,7 +8,7 @@ import i18next from "i18next";
 
 import missingI18nKeys from "__mocks__/i18nMissingKeys";
 
-const localesDir = path.resolve("public/static/locales");
+const localesDir = path.resolve(__dirname, "../../public/static/locales");
 const localeNamespaces = fs
     .readdirSync(path.join(localesDir, "en"))
     .filter((file) => file.endsWith(".json"))

@@ -116,13 +116,20 @@ test.each([
 
 test("Locale files do not use the i18next v3 `_plural` key suffix", () => {
     // i18next v21+ does not use `_plural` keys, and does not report them.
-    const localesDir = path.resolve("public/static/locales");
+    const localesDir = path.resolve(__dirname, "../../public/static/locales");
     const pluralKeys = [];
+    const languages = fs
+        .readdirSync(localesDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name);
 
-    for (const lng of fs.readdirSync(localesDir)) {
+    for (const lng of languages) {
         const lngDir = path.join(localesDir, lng);
+        const files = fs
+            .readdirSync(lngDir)
+            .filter((file) => file.endsWith(".json"));
 
-        for (const file of fs.readdirSync(lngDir)) {
+        for (const file of files) {
             const translations = JSON.parse(
                 fs.readFileSync(path.join(lngDir, file), "utf8")
             );

@@ -12,6 +12,17 @@ import { ConfigProvider } from "contexts/config";
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "components/theme/default";
 
+import { mockAxios } from "../../stories/axiosMock";
+import { fileTypesResp } from "../../stories/data/DataMocks";
+
+beforeEach(() => {
+    mockAxios.onGet(/\/api\/filetypes\/type-list/).reply(200, fileTypesResp);
+});
+
+afterEach(() => {
+    mockAxios.reset();
+});
+
 const TestProviderWrapper = ({ children }) => (
     <RQWrapper>
         <I18nProviderWrapper>

@@ -37,9 +37,11 @@ test("App Listing view", () => {
     const { unmount } = render(
         <RQWrapper>
             <I18nProviderWrapper>
-                <BagInfoProvider>
-                    <NormalListing />
-                </BagInfoProvider>
+                <ConfigProvider>
+                    <BagInfoProvider>
+                        <NormalListing />
+                    </BagInfoProvider>
+                </ConfigProvider>
             </I18nProviderWrapper>
         </RQWrapper>
     );

@@ -6,6 +6,7 @@ import { PlainTextFileViewerTest } from "../../stories/data/viewers/TextViewer.s
 import { I18nProviderWrapper } from "__mocks__/i18nProviderWrapper";
 import { EmotionCacheProvider } from "__mocks__/EmotionCacheProvider";
 import { ConfigProvider } from "../contexts/config";
+import { BootstrapInfoProvider } from "../contexts/bootstrap";
 import { RQWrapper } from "../__mocks__/RQWrapper";
 
 import { ThemeProvider } from "@mui/material/styles";
@@ -16,7 +17,11 @@ const TestProviderWrapper = ({ children }) => (
         <I18nProviderWrapper>
             <EmotionCacheProvider>
                 <ThemeProvider theme={theme}>
-                    <ConfigProvider>{children}</ConfigProvider>
+                    <ConfigProvider>
+                        <BootstrapInfoProvider>
+                            {children}
+                        </BootstrapInfoProvider>
+                    </ConfigProvider>
                 </ThemeProvider>
             </EmotionCacheProvider>
         </I18nProviderWrapper>

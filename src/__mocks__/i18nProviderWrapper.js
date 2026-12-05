@@ -15,6 +15,11 @@ I18NextClient.use(Backend)
         debug: false,
         // By default, next-i18next disables `escapeValue`.
         interpolation: { escapeValue: false },
+        // Jest tests fail on missing keys with the `missingKey` event, which
+        // requires `saveMissing` (see i18nTestSetup.js).
+        // The no-op handler stops a POST of the missing keys to the backend.
+        saveMissing: process.env.NODE_ENV === "test",
+        missingKeyHandler: () => {},
     });
 
 /**

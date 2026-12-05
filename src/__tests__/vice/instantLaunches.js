@@ -7,6 +7,7 @@ import { mockAxios } from "../../../stories/axiosMock";
 import { RQWrapper } from "../../__mocks__/RQWrapper";
 import { NormalListing } from "../../../stories/instantlaunches/InstantLaunchListing.stories";
 import { ConfigProvider } from "contexts/config";
+import { UserProfileProvider } from "contexts/userProfile";
 
 beforeEach(() => {
     mockAxios.reset();
@@ -21,7 +22,9 @@ test("renders Instant Launch Listing without crashing", () => {
         <RQWrapper>
             <I18nProviderWrapper>
                 <ConfigProvider>
-                    <NormalListing />
+                    <UserProfileProvider>
+                        <NormalListing />
+                    </UserProfileProvider>
                 </ConfigProvider>
             </I18nProviderWrapper>
         </RQWrapper>

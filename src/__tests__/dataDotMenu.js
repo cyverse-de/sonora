@@ -1,38 +1,37 @@
 import React from "react";
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 import DataDotMenu from "components/data/toolbar/DataDotMenu";
 import ResourceTypes from "components/models/ResourceTypes";
 
 import { EmotionCacheProvider } from "__mocks__/EmotionCacheProvider";
+import { I18nProviderWrapper } from "__mocks__/i18nProviderWrapper";
 import { RQWrapper } from "__mocks__/RQWrapper";
 import { ConfigProvider } from "contexts/config";
 
 import { ThemeProvider } from "@mui/material/styles";
 import theme from "components/theme/default";
 
-// The shared I18nProviderWrapper loads locales over HTTP and suspends forever
-// under jest, so anything rendered inside it never runs. Stub the hook instead
-// so this component actually renders and its logic is exercised.
-jest.mock("i18n", () => ({
-    useTranslation: () => ({ t: (key) => key }),
-    Trans: ({ children }) => children,
-    i18n: {},
-    RequiredNamespaces: [],
-}));
+import { mockAxios } from "../../stories/axiosMock";
+import { fileTypesResp } from "../../stories/data/DataMocks";
 
-// The component calls useRouter during render, which throws outside a Next app.
-jest.mock("next/router", () => ({
-    useRouter: () => ({ push: jest.fn() }),
-}));
+beforeEach(() => {
+    mockAxios.onGet(/\/api\/filetypes\/type-list/).reply(200, fileTypesResp);
+});
+
+afterEach(() => {
+    mockAxios.reset();
+});
 
 const TestProviderWrapper = ({ children }) => (
     <RQWrapper>
-        <EmotionCacheProvider>
-            <ThemeProvider theme={theme}>
-                <ConfigProvider>{children}</ConfigProvider>
-            </ThemeProvider>
-        </EmotionCacheProvider>
+        <I18nProviderWrapper>
+            <EmotionCacheProvider>
+                <ThemeProvider theme={theme}>
+                    <ConfigProvider>{children}</ConfigProvider>
+                </ThemeProvider>
+            </EmotionCacheProvider>
+        </I18nProviderWrapper>
     </RQWrapper>
 );
 
@@ -64,7 +63,7 @@ const cases = [
 test.each(cases)(
     "DataDotMenu renders with $name",
     ({ selected, resources }) => {
-        const { container } = render(
+        render(
             <TestProviderWrapper>
                 <DataDotMenu
                     baseId="data.toolbar"
@@ -79,8 +78,10 @@ test.each(cases)(
             </TestProviderWrapper>
         );
 
-        // Guards against the suspend-forever trap above: if the component were
-        // never rendered, there would be no tree to find the menu button in.
-        expect(container.querySelectorAll("button").length).toBeGreaterThan(0);
+        // The closed menu does not render its items, so open it to check the
+        // i18n keys of the items too.
+        fireEvent.click(screen.getByRole("button", { name: "More Actions" }));
+
+        expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(0);
     }
 );

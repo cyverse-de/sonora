@@ -1,42 +1,58 @@
-import React, { Suspense } from "react";
+/**
+ * A wrapper component to provide i18n capabilities to jest tests.
+ * Storybook uses .storybook/i18nProviderWrapper.js.
+ */
+import fs from "fs";
+import path from "path";
+
+import React from "react";
 
 import I18NextClient from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
-import Backend from "i18next-http-backend";
+
+import missingI18nKeys from "__mocks__/i18nMissingKeys";
 
 import nextI18NextConfig from "../../next-i18next.config";
 
-// eslint-disable-next-line react-hooks/rules-of-hooks -- I18NextClient.use() is an i18next chain call, not a React hook
-I18NextClient.use(Backend)
-    .use(initReactI18next)
-    .init({
-        ...nextI18NextConfig,
-        backend: { loadPath: "/static/locales/{{lng}}/{{ns}}.json" },
-        debug: false,
-        // By default, next-i18next disables `escapeValue`.
-        interpolation: { escapeValue: false },
-        // Jest tests fail on missing keys with the `missingKey` event, which
-        // requires `saveMissing` (see i18nTestSetup.js).
-        // The no-op handler stops a POST of the missing keys to the backend.
-        saveMissing: process.env.NODE_ENV === "test",
-        missingKeyHandler: () => {},
-    });
+const localesDir = path.resolve(__dirname, "../../public/static/locales");
+const resources = {};
 
-/**
- * A wrapper component to provide i18n capabilities to Storybook as well as
- * jest tests
- *
- * Referenced example from
- * https://github.com/i18next/react-i18next/blob/v12.1.4/example/storybook/src/i18n.js
- *
- * @param children
- * @returns {JSX.Element}
- * @constructor
- */
+for (const lngDir of fs.readdirSync(localesDir, { withFileTypes: true })) {
+    if (!lngDir.isDirectory()) {
+        continue;
+    }
+
+    const lng = lngDir.name;
+    const files = fs
+        .readdirSync(path.join(localesDir, lng))
+        .filter((file) => file.endsWith(".json"));
+
+    resources[lng] = {};
+
+    for (const file of files) {
+        resources[lng][path.basename(file, ".json")] = JSON.parse(
+            fs.readFileSync(path.join(localesDir, lng, file), "utf8")
+        );
+    }
+}
+
+// With `resources`, init loads all translations immediately, so components
+// do not suspend while translations load.
+// eslint-disable-next-line react-hooks/rules-of-hooks -- I18NextClient.use() is an i18next chain call, not a React hook
+I18NextClient.use(initReactI18next).init({
+    ...nextI18NextConfig,
+    lng: nextI18NextConfig.i18n.defaultLocale,
+    resources,
+    debug: false,
+    // By default, next-i18next disables `escapeValue`.
+    interpolation: { escapeValue: false },
+    // i18next calls `missingKeyHandler` only when `saveMissing` is on.
+    // i18nTestSetup.js fails a test that has missing keys.
+    saveMissing: true,
+    missingKeyHandler: (languages, namespace, key) =>
+        missingI18nKeys.add(`${namespace}:${key}`),
+});
+
 export function I18nProviderWrapper({ children }) {
-    return (
-        <Suspense fallback={"Loading i18n..."}>
-            <I18nextProvider i18n={I18NextClient}>{children}</I18nextProvider>
-        </Suspense>
-    );
+    return <I18nextProvider i18n={I18NextClient}>{children}</I18nextProvider>;
 }

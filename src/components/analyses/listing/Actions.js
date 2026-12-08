@@ -15,6 +15,7 @@ import buildID from "components/utils/DebugIDUtil";
 import {
     isBatchAnalysis,
     isInteractive,
+    isInteractiveSuspended,
     isTerminated,
     useGotoOutputFolderLink,
     useRelaunchLink,
@@ -25,6 +26,8 @@ import {
     Cancel as CancelIcon,
     HourglassEmptyRounded as HourGlass,
     Launch as LaunchIcon,
+    Pause as SuspendIcon,
+    PlayArrow as ResumeIcon,
     PermMedia as OutputFolderIcon,
     Repeat as RelaunchIcon,
     UnfoldMore as UnfoldMoreIcon,
@@ -91,6 +94,8 @@ export default function Actions(props) {
         analysis,
         allowBatchDrillDown = true,
         allowCancel,
+        allowResume,
+        allowSuspend,
         allowTimeExtn,
         handleDetailsClick,
         handleInteractiveUrlClick,
@@ -99,6 +104,8 @@ export default function Actions(props) {
         setPendingTerminationDlgOpen,
         baseId,
         handleTimeLimitExtnClick,
+        handleSuspendClick,
+        handleResumeClick,
         setVICELogsDlgOpen,
     } = props;
 
@@ -107,6 +114,7 @@ export default function Actions(props) {
 
     const isBatch = isBatchAnalysis(analysis);
     const isVICE = isInteractive(analysis);
+    const isSuspended = isInteractiveSuspended(analysis);
     const [relaunchHref, relaunchAs] = useRelaunchLink(analysis);
     const [outputFolderHref, outputFolderAs] = useGotoOutputFolderLink(
         analysis?.resultfolderid
@@ -168,7 +176,7 @@ export default function Actions(props) {
                     <UnfoldMoreIcon fontSize="small" />
                 </IconButton>
             )}
-            {!isDisabled && !isVICE && (
+            {!isDisabled && !isVICE && !isSuspended && (
                 <Link
                     href={relaunchHref}
                     as={relaunchAs}
@@ -189,6 +197,28 @@ export default function Actions(props) {
                     title={t("goToVice")}
                 >
                     <LaunchIcon fontSize="small" />
+                </IconButton>
+            )}
+            {allowSuspend && (
+                <IconButton
+                    onClick={handleSuspendClick}
+                    id={buildID(baseId, ids.ICONS.SUSPEND, ids.BUTTON)}
+                    size="small"
+                    color="primary"
+                    title={t("suspend")}
+                >
+                    <SuspendIcon fontSize="small" />
+                </IconButton>
+            )}
+            {allowResume && (
+                <IconButton
+                    onClick={handleResumeClick}
+                    id={buildID(baseId, ids.ICONS.RESUME, ids.BUTTON)}
+                    size="small"
+                    color="primary"
+                    title={t("resume")}
+                >
+                    <ResumeIcon fontSize="small" />
                 </IconButton>
             )}
             {allowTimeExtn && (

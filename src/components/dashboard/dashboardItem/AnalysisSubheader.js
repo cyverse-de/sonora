@@ -24,9 +24,11 @@ export default function AnalysisSubheader(props) {
             ? theme.palette.success.main
             : status === analysisStatus.RUNNING
               ? theme.palette.primary.main
-              : status === analysisStatus.FAILED
-                ? theme.palette.error.main
-                : null;
+              : status === analysisStatus.SUSPENDED
+                ? theme.palette.info.main
+                : status === analysisStatus.FAILED
+                  ? theme.palette.error.main
+                  : null;
 
     return (
         <Trans

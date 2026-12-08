@@ -13,6 +13,7 @@ import {
     updateAnalysisComment,
     useAnalysisInfo,
     useAnalysisParameters,
+    VICE_TIME_LIMIT_QUERY_KEY,
 } from "serviceFacades/analyses";
 import { getAnalysisShareWithSupportRequest } from "serviceFacades/sharing";
 import {
@@ -29,7 +30,11 @@ import DetailsPanel from "../details/DetailsPanel";
 import InfoPanel from "../details/InfoPanel";
 import ParamsPanel from "../details/ParamsPanel";
 import AnalysisStatusIcon from "../AnalysisStatusIcon";
-import useAnalysisTimeLimitCountdown from "../useAnalysisTimeLimitCountdown";
+import useAnalysisTimeLimitCountdown, {
+    durationToCountdown,
+    timeLimitExtendedMessage,
+} from "../useAnalysisTimeLimitCountdown";
+import useSuspendResume from "../useSuspendResume";
 
 import ShareWithSupportDialog from "components/analyses/ShareWithSupportDialog";
 import TerminateAnalysisDialog from "components/analyses/TerminateAnalysisDialog";
@@ -38,6 +43,8 @@ import {
     allowAnalysesCancel,
     allowAnalysesRelaunch,
     allowAnalysisEdit,
+    allowAnalysisResume,
+    allowAnalysisSuspend,
     allowAnalysisTimeExtn,
     getAnalysisUser,
     isBatchAnalysis,
@@ -79,6 +86,8 @@ import {
     Cancel as CancelIcon,
     ExpandMore,
     HourglassEmptyRounded as HourGlassIcon,
+    Pause as SuspendIcon,
+    PlayArrow as ResumeIcon,
     Refresh,
     Launch,
 } from "@mui/icons-material";
@@ -110,10 +119,14 @@ export default function AnalysisSubmissionLanding(props) {
     const [pendingTerminationDlgOpen, setPendingTerminationDlgOpen] =
         React.useState(false);
 
-    const { timeLimit, timeLimitCountdown } = useAnalysisTimeLimitCountdown(
-        analysis,
-        showErrorAnnouncer
-    );
+    const { timeLimit, timeLimitCountdown, timeLimitPaused, pausedRemaining } =
+        useAnalysisTimeLimitCountdown(analysis, showErrorAnnouncer);
+
+    const {
+        suspend,
+        resume,
+        isLoading: suspendResumeLoading,
+    } = useSuspendResume(showErrorAnnouncer);
 
     const { isFetchingUsageSummary, planCanShare } =
         useResourceUsageSummary(showErrorAnnouncer);
@@ -123,12 +136,19 @@ export default function AnalysisSubmissionLanding(props) {
     const isVICE = isInteractive(analysis);
     const allowTimeExtn =
         timeLimit && allowAnalysisTimeExtn(analysis, username, config);
+    const allowSuspend = allowAnalysisSuspend(
+        analysis,
+        userProfile?.id,
+        config
+    );
+    const allowResume = allowAnalysisResume(analysis, userProfile?.id, config);
     const allowCancel = allowAnalysesCancel([analysis], username, config);
     const allowRelaunch = allowAnalysesRelaunch([analysis]);
     const allowEdit = allowAnalysisEdit(analysis, username, config);
     const allowShareWithSupport = [
         analysisStatus.SUBMITTED,
         analysisStatus.RUNNING,
+        analysisStatus.SUSPENDED,
         analysisStatus.COMPLETED,
         analysisStatus.FAILED,
     ].includes(analysis?.status);
@@ -273,12 +293,10 @@ export default function AnalysisSubmissionLanding(props) {
                 setConfirmExtendTimeLimitDlgOpen(false);
                 //convert the response from seconds to milliseconds
                 announce({
-                    text: t("timeLimitExtended", {
-                        newTimeLimit: formatDate(resp?.time_limit * 1000),
-                        analysisName: analysis?.name,
-                    }),
+                    text: timeLimitExtendedMessage(t, resp, analysis?.name),
                     variant: SUCCESS,
                 });
+                queryClient.invalidateQueries([VICE_TIME_LIMIT_QUERY_KEY, id]);
             },
             onError: (error) => {
                 showErrorAnnouncer(t("analysesRelaunchError"), error);
@@ -301,6 +319,7 @@ export default function AnalysisSubmissionLanding(props) {
         isFetching ||
         analysisLoading ||
         extensionLoading ||
+        suspendResumeLoading ||
         isFetchingUsageSummary;
 
     if (busy) {
@@ -352,9 +371,12 @@ export default function AnalysisSubmissionLanding(props) {
                                         color="primary"
                                         variant="subtitle2"
                                     >
-                                        {t("timeLimitCountdown", {
-                                            timeLimitCountdown,
-                                        })}
+                                        {t(
+                                            timeLimitPaused
+                                                ? "timeLimitPausedCountdown"
+                                                : "timeLimitCountdown",
+                                            { timeLimitCountdown }
+                                        )}
                                     </Typography>
                                 )}
                             </Grid>
@@ -404,6 +426,48 @@ export default function AnalysisSubmissionLanding(props) {
                                             {!isSmDown && <>{t("refresh")}</>}
                                         </Button>
                                     </Grid>
+                                    {allowSuspend && (
+                                        <Grid>
+                                            <Button
+                                                id={buildID(
+                                                    baseId,
+                                                    ids.MENUITEM_SUSPEND
+                                                )}
+                                                variant="outlined"
+                                                size="small"
+                                                disableElevation
+                                                color="primary"
+                                                onClick={() =>
+                                                    suspend(analysis)
+                                                }
+                                                startIcon={<SuspendIcon />}
+                                            >
+                                                {!isSmDown && (
+                                                    <>{t("suspend")}</>
+                                                )}
+                                            </Button>
+                                        </Grid>
+                                    )}
+                                    {allowResume && (
+                                        <Grid>
+                                            <Button
+                                                id={buildID(
+                                                    baseId,
+                                                    ids.MENUITEM_RESUME
+                                                )}
+                                                variant="outlined"
+                                                size="small"
+                                                disableElevation
+                                                color="primary"
+                                                onClick={() => resume(analysis)}
+                                                startIcon={<ResumeIcon />}
+                                            >
+                                                {!isSmDown && (
+                                                    <>{t("resume")}</>
+                                                )}
+                                            </Button>
+                                        </Grid>
+                                    )}
                                     {allowTimeExtn && (
                                         <Grid>
                                             <Button
@@ -467,6 +531,14 @@ export default function AnalysisSubmissionLanding(props) {
                                             isBatch={isBatch}
                                             isVICE={isVICE}
                                             allowTimeExtn={allowTimeExtn}
+                                            allowSuspend={allowSuspend}
+                                            allowResume={allowResume}
+                                            handleSuspendClick={() =>
+                                                suspend(analysis)
+                                            }
+                                            handleResumeClick={() =>
+                                                resume(analysis)
+                                            }
                                             allowCancel={allowCancel}
                                             allowRelaunch={allowRelaunch}
                                             allowEdit={allowEdit}
@@ -624,9 +696,16 @@ export default function AnalysisSubmissionLanding(props) {
                 onConfirm={() => doTimeLimitExtension({ id })}
                 confirmButtonText={t("extend")}
                 title={t("extendTime")}
-                contentText={t("extendTimeLimitMessage", {
-                    timeLimit: formatDate(timeLimit),
-                })}
+                contentText={
+                    timeLimitPaused
+                        ? t("extendPausedTimeLimitMessage", {
+                              timeLimitCountdown:
+                                  durationToCountdown(pausedRemaining),
+                          })
+                        : t("extendTimeLimitMessage", {
+                              timeLimit: formatDate(timeLimit),
+                          })
+                }
             />
         </PageWrapper>
     );

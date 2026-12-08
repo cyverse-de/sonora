@@ -64,6 +64,7 @@ import {
     isViceNotification,
 } from "components/notifications/utils";
 import analysisStatus from "components/models/analysisStatus";
+import { updateRunningViceJobs } from "components/analyses/utils";
 import UserPortalUpdatePrompts from "./UserPortalUpdatePrompts";
 import useFirstClassInstantLaunch from "../instantlaunches/useFirstClassInstantLaunch";
 import {
@@ -262,22 +263,18 @@ function DEAppBar(props) {
             if (
                 [
                     analysisStatus.RUNNING,
+                    analysisStatus.SUSPENDED,
                     analysisStatus.CANCELED,
                     analysisStatus.COMPLETED,
+                    analysisStatus.FAILED,
                 ].includes(status)
             ) {
                 queryClient.invalidateQueries([ANALYSES_STATS_QUERY_KEY]);
 
                 if (isViceNotification(currentNotification)) {
-                    if (analysisStatus.RUNNING === status) {
-                        setRunningViceJobs([analysis, ...runningViceJobs]);
-                    } else {
-                        setRunningViceJobs(
-                            runningViceJobs.filter(
-                                (running) => running.id !== analysis.id
-                            )
-                        );
-                    }
+                    setRunningViceJobs(
+                        updateRunningViceJobs(runningViceJobs, analysis)
+                    );
                 }
             }
         }

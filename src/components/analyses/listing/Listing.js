@@ -26,6 +26,7 @@ import {
     renameAnalysis,
     updateAnalysisComment,
     extendVICEAnalysisTimeLimit,
+    VICE_TIME_LIMIT_QUERY_KEY,
 } from "serviceFacades/analyses";
 
 import { useBagAddItems } from "serviceFacades/bags";
@@ -51,6 +52,11 @@ import ShareWithSupportDialog from "../ShareWithSupportDialog";
 
 import TableView from "./TableView";
 import TerminateAnalysisDialog from "../TerminateAnalysisDialog";
+import useSuspendResume from "../useSuspendResume";
+import {
+    durationToCountdown,
+    timeLimitExtendedMessage,
+} from "../useAnalysisTimeLimitCountdown";
 
 import AnalysesToolbar from "../toolbar/Toolbar";
 
@@ -133,6 +139,7 @@ function Listing(props) {
     const [terminateAnalysisDlgOpen, setTerminateAnalysisDlgOpen] =
         useState(false);
     const [timeLimit, setTimeLimit] = useState();
+    const [pausedRemaining, setPausedRemaining] = useState(null);
 
     const { isFetchingUsageSummary, planCanShare } =
         useResourceUsageSummary(showErrorAnnouncer);
@@ -276,17 +283,25 @@ function Listing(props) {
                 setTimeLimit(newTimeLimit || null);
                 //convert the response from seconds to milliseconds
                 announce({
-                    text: t("timeLimitExtended", {
-                        newTimeLimit: formatDate(newTimeLimit),
-                        analysisName: getSelectedAnalyses()[0]?.name,
-                    }),
+                    text: timeLimitExtendedMessage(
+                        t,
+                        resp,
+                        getSelectedAnalyses()[0]?.name
+                    ),
                     variant: SUCCESS,
                 });
+                queryClient.invalidateQueries([VICE_TIME_LIMIT_QUERY_KEY]);
             },
             onError: (error) => {
                 showErrorAnnouncer(t("analysesRelaunchError"), error);
             },
         });
+
+    const {
+        suspend,
+        resume,
+        isLoading: suspendResumeLoading,
+    } = useSuspendResume(showErrorAnnouncer);
 
     const addItemsToBag = useBagAddItems({
         handleError: (error) => {
@@ -688,6 +703,7 @@ function Listing(props) {
         deleteLoading,
         relaunchLoading,
         extensionLoading,
+        suspendResumeLoading,
         isFetchingUsageSummary,
     ]);
 
@@ -718,10 +734,13 @@ function Listing(props) {
                 canShare={sharingEnabled}
                 planCanShare={planCanShare}
                 setPendingTerminationDlgOpen={setPendingTerminationDlgOpen}
-                handleTimeLimitExtnClick={(timeLimit) => {
+                handleTimeLimitExtnClick={(timeLimit, pausedRemaining) => {
                     setTimeLimit(timeLimit);
+                    setPausedRemaining(pausedRemaining ?? null);
                     setConfirmExtendTimeLimitDlgOpen(true);
                 }}
+                handleSuspendClick={suspend}
+                handleResumeClick={resume}
                 onRefreshSelected={onRefreshSelected}
                 setVICELogsDlgOpen={setVICELogsDlgOpen}
             />
@@ -744,10 +763,13 @@ function Listing(props) {
                 handleDetailsClick={onDetailsSelected}
                 handleStatusClick={handleStatusClick}
                 setPendingTerminationDlgOpen={setPendingTerminationDlgOpen}
-                handleTimeLimitExtnClick={(timeLimit) => {
+                handleTimeLimitExtnClick={(timeLimit, pausedRemaining) => {
                     setTimeLimit(timeLimit);
+                    setPausedRemaining(pausedRemaining ?? null);
                     setConfirmExtendTimeLimitDlgOpen(true);
                 }}
+                handleSuspendClick={suspend}
+                handleResumeClick={resume}
                 setVICELogsDlgOpen={setVICELogsDlgOpen}
             />
 
@@ -842,9 +864,16 @@ function Listing(props) {
                 onConfirm={() => doTimeLimitExtension({ id: selected[0] })}
                 confirmButtonText={t("extend")}
                 title={t("extendTime")}
-                contentText={t("extendTimeLimitMessage", {
-                    timeLimit: formatDate(timeLimit),
-                })}
+                contentText={
+                    pausedRemaining !== null
+                        ? t("extendPausedTimeLimitMessage", {
+                              timeLimitCountdown:
+                                  durationToCountdown(pausedRemaining),
+                          })
+                        : t("extendTimeLimitMessage", {
+                              timeLimit: formatDate(timeLimit),
+                          })
+                }
             />
             <ViceLogsViewer
                 open={viceLogsDlgOpen}

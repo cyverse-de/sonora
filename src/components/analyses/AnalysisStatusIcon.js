@@ -16,6 +16,7 @@ import {
     Done as CompletedIcon,
     Cancel as CancelledIcon,
     Error as FailedIcon,
+    Pause as SuspendedIcon,
 } from "@mui/icons-material";
 
 export default function AnalysisStatusIcon({ status }) {
@@ -31,6 +32,12 @@ export default function AnalysisStatusIcon({ status }) {
             return (
                 <Avatar style={{ backgroundColor: theme.palette.primary.main }}>
                     <RunningIcon />
+                </Avatar>
+            );
+        case analysisStatus.SUSPENDED:
+            return (
+                <Avatar style={{ backgroundColor: theme.palette.info.main }}>
+                    <SuspendedIcon />
                 </Avatar>
             );
         case analysisStatus.COMPLETED:

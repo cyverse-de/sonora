@@ -206,6 +206,20 @@ function extendVICEAnalysisTimeLimit({ id }) {
     });
 }
 
+function suspendVICEAnalysis({ id }) {
+    return callApi({
+        endpoint: `/api/vice/analyses/${id}/suspend`,
+        method: "POST",
+    });
+}
+
+function resumeVICEAnalysis({ id }) {
+    return callApi({
+        endpoint: `/api/vice/analyses/${id}/resume`,
+        method: "POST",
+    });
+}
+
 function getVICEAnalysisLogs(id, sinceTime = "0") {
     return callApi({
         endpoint: `/api/analyses/${id}/logs?since-time=${sinceTime}`,
@@ -297,6 +311,8 @@ export {
     useRunningViceJobs,
     extendVICEAnalysisTimeLimit,
     getTimeLimitForVICEAnalysis,
+    resumeVICEAnalysis,
+    suspendVICEAnalysis,
     useAnalysisInfo,
     useAnalysisParameters,
     useVICEAnalysisLogs,

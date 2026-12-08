@@ -17,6 +17,13 @@ const getAnalysisUser = (analysis, config) => {
 };
 
 /**
+ * Check if the analysis is a VICE or agent analysis, whatever its status.
+ * @param {object} analysis
+ * @returns {boolean}
+ */
+const hasInteractiveUrls = (analysis) => analysis?.interactive_urls?.length > 0;
+
+/**
  * Check if the analysis of type VICE
  * @param {object} analysis
  * @returns {boolean}
@@ -51,6 +58,15 @@ const isInteractiveRunning = (analysis) => {
 };
 
 /**
+ * Check if the analysis is a suspended VICE analysis, which can be resumed.
+ * @param {object} analysis
+ * @returns {boolean}
+ */
+const isInteractiveSuspended = (analysis) =>
+    hasInteractiveUrls(analysis) &&
+    analysis.status === analysisStatus.SUSPENDED;
+
+/**
  * Check if the user can extend the time limit
  * @param {object} analysis
  * @param {string} currentUser
@@ -59,10 +75,33 @@ const isInteractiveRunning = (analysis) => {
  */
 const allowAnalysisTimeExtn = (analysis, currentUser, config) => {
     return (
-        isInteractiveRunning(analysis) &&
+        (isInteractiveRunning(analysis) || isInteractiveSuspended(analysis)) &&
         currentUser === getAnalysisUser(analysis, config)
     );
 };
+
+/**
+ * Check if the user can suspend the analysis. Whether its operator can
+ * suspend analyses is only known when the request is made.
+ * @param {object} analysis
+ * @param {string} currentUser
+ * @param {object} config
+ * @returns {boolean}
+ */
+const allowAnalysisSuspend = (analysis, currentUser, config) =>
+    isInteractiveRunning(analysis) &&
+    currentUser === getAnalysisUser(analysis, config);
+
+/**
+ * Check if the user can resume the analysis.
+ * @param {object} analysis
+ * @param {string} currentUser
+ * @param {object} config
+ * @returns {boolean}
+ */
+const allowAnalysisResume = (analysis, currentUser, config) =>
+    isInteractiveSuspended(analysis) &&
+    currentUser === getAnalysisUser(analysis, config);
 
 /**
  * Check if the analysis is Batch
@@ -80,7 +119,7 @@ const isBatchAnalysis = (analysis) => {
  * @param {string} currentUser
  * @param {object} config
  * @returns {boolean} false if any analysis does not belong to the current user
- *  or is not in the running, idle, or submitted status.
+ *  or is not in the running, suspended, idle, or submitted status.
  */
 const allowAnalysesCancel = (analyses, currentUser, config) => {
     return (
@@ -90,6 +129,7 @@ const allowAnalysesCancel = (analyses, currentUser, config) => {
             (analysis) =>
                 currentUser !== getAnalysisUser(analysis, config) ||
                 (analysis?.status !== analysisStatus.RUNNING &&
+                    analysis?.status !== analysisStatus.SUSPENDED &&
                     analysis?.status !== analysisStatus.IDLE &&
                     analysis?.status !== analysisStatus.SUBMITTED)
         )
@@ -246,11 +286,32 @@ const isTerminated = (analysis) => {
     return ANALYSIS_TERMINAL_STATES.includes(status);
 };
 
+/**
+ * Applies a VICE analysis status notification to the list of running VICE
+ * analyses. Only running analyses can be opened, so anything else, including
+ * a suspension, takes the analysis off the list; resuming puts it back once.
+ * @param {array} runningViceJobs
+ * @param {object} analysis - The notification payload.
+ * @returns {array} The updated list.
+ */
+const updateRunningViceJobs = (runningViceJobs, analysis) => {
+    const others = (runningViceJobs || []).filter(
+        (running) => running.id !== analysis.id
+    );
+    return analysis.analysisstatus === analysisStatus.RUNNING
+        ? [analysis, ...others]
+        : others;
+};
+
 export {
     getAnalysisUser,
+    hasInteractiveUrls,
     isInteractive,
     isInteractiveRunning,
+    isInteractiveSuspended,
     allowAnalysisTimeExtn,
+    allowAnalysisSuspend,
+    allowAnalysisResume,
     isBatchAnalysis,
     allowAnalysesCancel,
     allowAnalysesDelete,
@@ -265,4 +326,5 @@ export {
     useRelaunchLink,
     useGotoOutputFolderLink,
     ANALYSIS_TERMINAL_STATES,
+    updateRunningViceJobs,
 };

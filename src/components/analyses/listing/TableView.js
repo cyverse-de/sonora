@@ -24,6 +24,8 @@ import analysisFields from "../analysisFields";
 
 import {
     allowAnalysesCancel,
+    allowAnalysisResume,
+    allowAnalysisSuspend,
     allowAnalysisTimeExtn,
     getAnalysisDetailsLinkRefs,
 } from "../utils";
@@ -85,7 +87,12 @@ function AnalysisName(props) {
     );
 }
 
-function AnalysisDuration({ analysis, timeLimitCountdown, limitQueries }) {
+function AnalysisDuration({
+    analysis,
+    timeLimitCountdown,
+    timeLimitPaused,
+    limitQueries,
+}) {
     const { t } = useTranslation("analyses");
     const { elapsedTime, totalRunTime } = useAnalysisRunTime(
         analysis,
@@ -95,9 +102,12 @@ function AnalysisDuration({ analysis, timeLimitCountdown, limitQueries }) {
     return (
         <Typography variant="body2">
             {timeLimitCountdown
-                ? t("timeLimitCountdown", {
-                      timeLimitCountdown,
-                  })
+                ? t(
+                      timeLimitPaused
+                          ? "timeLimitPausedCountdown"
+                          : "timeLimitCountdown",
+                      { timeLimitCountdown }
+                  )
                 : totalRunTime || elapsedTime}
         </Typography>
     );
@@ -116,6 +126,7 @@ function Status(props) {
         [
             analysisStatus.SUBMITTED,
             analysisStatus.RUNNING,
+            analysisStatus.SUSPENDED,
             analysisStatus.COMPLETED,
             analysisStatus.FAILED,
         ].includes(analysis.status)
@@ -148,15 +159,15 @@ const AnalysisRow = withErrorAnnouncer((props) => {
         handleStatusClick,
         setPendingTerminationDlgOpen,
         handleTimeLimitExtnClick,
+        handleSuspendClick,
+        handleResumeClick,
         setVICELogsDlgOpen,
         showErrorAnnouncer,
         limitQueries,
     } = props;
 
-    const { timeLimit, timeLimitCountdown } = useAnalysisTimeLimitCountdown(
-        analysis,
-        showErrorAnnouncer
-    );
+    const { timeLimit, timeLimitCountdown, timeLimitPaused, pausedRemaining } =
+        useAnalysisTimeLimitCountdown(analysis, showErrorAnnouncer);
 
     const [config] = useConfig();
 
@@ -173,6 +184,8 @@ const AnalysisRow = withErrorAnnouncer((props) => {
     const allowCancel = allowAnalysesCancel([analysis], username, config);
     const allowTimeExtn =
         timeLimit && allowAnalysisTimeExtn(analysis, username, config);
+    const allowSuspend = allowAnalysisSuspend(analysis, username, config);
+    const allowResume = allowAnalysisResume(analysis, username, config);
 
     return (
         <DERow
@@ -228,6 +241,7 @@ const AnalysisRow = withErrorAnnouncer((props) => {
                 <AnalysisDuration
                     analysis={analysis}
                     timeLimitCountdown={timeLimitCountdown}
+                    timeLimitPaused={timeLimitPaused}
                     limitQueries={limitQueries}
                 />
             </TableCell>
@@ -236,6 +250,8 @@ const AnalysisRow = withErrorAnnouncer((props) => {
                     <Actions
                         analysis={analysis}
                         allowCancel={allowCancel}
+                        allowResume={allowResume}
+                        allowSuspend={allowSuspend}
                         allowTimeExtn={allowTimeExtn}
                         baseId={buildID(rowId + ids.ANALYSIS_ACTIONS_CELL)}
                         handleInteractiveUrlClick={handleInteractiveUrlClick}
@@ -246,8 +262,10 @@ const AnalysisRow = withErrorAnnouncer((props) => {
                             setPendingTerminationDlgOpen
                         }
                         handleTimeLimitExtnClick={() =>
-                            handleTimeLimitExtnClick(timeLimit)
+                            handleTimeLimitExtnClick(timeLimit, pausedRemaining)
                         }
+                        handleSuspendClick={() => handleSuspendClick(analysis)}
+                        handleResumeClick={() => handleResumeClick(analysis)}
                         setVICELogsDlgOpen={setVICELogsDlgOpen}
                     />
                 </TableCell>
@@ -319,6 +337,8 @@ function TableView(props) {
         handleStatusClick,
         setPendingTerminationDlgOpen,
         handleTimeLimitExtnClick,
+        handleSuspendClick,
+        handleResumeClick,
         setVICELogsDlgOpen,
     } = props;
 
@@ -403,6 +423,8 @@ function TableView(props) {
                                     handleTimeLimitExtnClick={
                                         handleTimeLimitExtnClick
                                     }
+                                    handleSuspendClick={handleSuspendClick}
+                                    handleResumeClick={handleResumeClick}
                                     setVICELogsDlgOpen={setVICELogsDlgOpen}
                                     limitQueries={limitQueries}
                                 />

@@ -24,6 +24,8 @@ import {
     Edit as RenameIcon,
     HourglassEmptyRounded as HourGlassIcon,
     Launch as LaunchIcon,
+    Pause as SuspendIcon,
+    PlayArrow as ResumeIcon,
     Refresh,
     ContactSupport,
 } from "@mui/icons-material";
@@ -38,6 +40,10 @@ export default function DotMenuItems(props) {
         handleTerminateSelected,
         isVICE,
         allowTimeExtn,
+        allowSuspend,
+        allowResume,
+        handleSuspendClick,
+        handleResumeClick,
         allowCancel,
         allowRelaunch,
         allowEdit,
@@ -168,6 +174,36 @@ export default function DotMenuItems(props) {
                     <CommentIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText primary={t("updateComments")} />
+            </MenuItem>
+        ),
+        isMdDown && allowSuspend && (
+            <MenuItem
+                key={buildID(baseId, ids.MENUITEM_SUSPEND)}
+                id={buildID(baseId, ids.MENUITEM_SUSPEND)}
+                onClick={() => {
+                    onClose();
+                    handleSuspendClick();
+                }}
+            >
+                <ListItemIcon>
+                    <SuspendIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary={t("suspend")} />
+            </MenuItem>
+        ),
+        isMdDown && allowResume && (
+            <MenuItem
+                key={buildID(baseId, ids.MENUITEM_RESUME)}
+                id={buildID(baseId, ids.MENUITEM_RESUME)}
+                onClick={() => {
+                    onClose();
+                    handleResumeClick();
+                }}
+            >
+                <ListItemIcon>
+                    <ResumeIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary={t("resume")} />
             </MenuItem>
         ),
         isMdDown && allowTimeExtn && (

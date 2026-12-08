@@ -17,10 +17,13 @@ import {
     allowAnalysesDelete,
     allowAnalysesRelaunch,
     allowAnalysisEdit,
+    allowAnalysisResume,
+    allowAnalysisSuspend,
     allowAnalysisTimeExtn,
     isBatchAnalysis,
     isInteractive,
     isInteractiveRunning,
+    isInteractiveSuspended,
     useGotoOutputFolderLink,
     useRelaunchLink,
 } from "../utils";
@@ -53,6 +56,8 @@ import {
     HourglassEmptyRounded as HourGlassIcon,
     Info,
     Launch as LaunchIcon,
+    Pause as SuspendIcon,
+    PlayArrow as ResumeIcon,
     Queue as AddToBagIcon,
     Repeat as RelaunchIcon,
     UnfoldMore as UnfoldMoreIcon,
@@ -80,6 +85,8 @@ function DotMenuItems(props) {
         isBatch,
         isVICE,
         allowTimeExtn,
+        allowSuspend,
+        allowResume,
         allowCancel,
         allowDelete,
         allowRelaunch,
@@ -93,7 +100,10 @@ function DotMenuItems(props) {
         onFilterSelected,
         setPendingTerminationDlgOpen,
         handleTimeLimitExtnClick,
+        handleSuspendClick,
+        handleResumeClick,
         timeLimit,
+        pausedRemaining,
         setVICELogsDlgOpen,
     } = props;
     const { t } = useTranslation("analyses");
@@ -248,13 +258,43 @@ function DotMenuItems(props) {
                 <ListItemText primary={t("goToVice")} />
             </MenuItem>
         ),
+        allowSuspend && (
+            <MenuItem
+                key={buildID(baseId, ids.MENUITEM_SUSPEND)}
+                id={buildID(baseId, ids.MENUITEM_SUSPEND)}
+                onClick={() => {
+                    onClose();
+                    handleSuspendClick(selectedAnalyses[0]);
+                }}
+            >
+                <ListItemIcon>
+                    <SuspendIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary={t("suspend")} />
+            </MenuItem>
+        ),
+        allowResume && (
+            <MenuItem
+                key={buildID(baseId, ids.MENUITEM_RESUME)}
+                id={buildID(baseId, ids.MENUITEM_RESUME)}
+                onClick={() => {
+                    onClose();
+                    handleResumeClick(selectedAnalyses[0]);
+                }}
+            >
+                <ListItemIcon>
+                    <ResumeIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary={t("resume")} />
+            </MenuItem>
+        ),
         allowTimeExtn && [
             <MenuItem
                 key={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
                 id={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
                 onClick={() => {
                     onClose();
-                    handleTimeLimitExtnClick(timeLimit);
+                    handleTimeLimitExtnClick(timeLimit, pausedRemaining);
                 }}
             >
                 <ListItemIcon>
@@ -341,6 +381,7 @@ function AnalysesDotMenu({
     const [config] = useConfig();
 
     const [timeLimit, setTimeLimit] = React.useState();
+    const [pausedRemaining, setPausedRemaining] = React.useState(null);
 
     const selectedAnalyses = getSelectedAnalyses ? getSelectedAnalyses() : null;
     const analysis = isSingleSelection && selectedAnalyses[0];
@@ -348,6 +389,8 @@ function AnalysesDotMenu({
     let isBatch = false,
         isVICE = false,
         allowTimeExtn = false,
+        allowSuspend = false,
+        allowResume = false,
         allowCancel = false,
         allowDelete = false,
         allowRelaunch = false,
@@ -360,6 +403,8 @@ function AnalysesDotMenu({
             isVICE = isInteractive(analysis);
             allowTimeExtn =
                 timeLimit && allowAnalysisTimeExtn(analysis, username, config);
+            allowSuspend = allowAnalysisSuspend(analysis, username, config);
+            allowResume = allowAnalysisResume(analysis, username, config);
         }
         allowCancel = allowAnalysesCancel(selectedAnalyses, username, config);
         allowDelete = allowAnalysesDelete(selectedAnalyses, username, config);
@@ -367,12 +412,18 @@ function AnalysesDotMenu({
     }
 
     useQuery({
-        queryKey: [VICE_TIME_LIMIT_QUERY_KEY, analysis?.id],
+        queryKey: [VICE_TIME_LIMIT_QUERY_KEY, analysis?.id, analysis?.status],
         queryFn: () => getTimeLimitForVICEAnalysis(analysis?.id),
-        enabled: !!analysis?.id && isInteractiveRunning(analysis),
+        enabled:
+            !!analysis?.id &&
+            (isInteractiveRunning(analysis) ||
+                isInteractiveSuspended(analysis)),
         onSuccess: (resp) => {
             //convert the response from seconds to milliseconds
             setTimeLimit(resp?.time_limit * 1000 || null);
+            setPausedRemaining(
+                resp?.paused ? resp.remaining_seconds * 1000 : null
+            );
         },
         onError: (error) => {
             showErrorAnnouncer(t("timeLimitError"), error);
@@ -390,6 +441,8 @@ function AnalysesDotMenu({
                     isBatch={isBatch}
                     isVICE={isVICE}
                     allowTimeExtn={allowTimeExtn}
+                    allowSuspend={allowSuspend}
+                    allowResume={allowResume}
                     allowCancel={allowCancel}
                     allowDelete={allowDelete}
                     allowRelaunch={allowRelaunch}
@@ -400,6 +453,7 @@ function AnalysesDotMenu({
                     setSharingDlgOpen={setSharingDlgOpen}
                     setVICELogsDlgOpen={setVICELogsDlgOpen}
                     timeLimit={timeLimit}
+                    pausedRemaining={pausedRemaining}
                 />
             )}
         />

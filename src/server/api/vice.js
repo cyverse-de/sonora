@@ -121,6 +121,26 @@ export default function viceRouter() {
         })
     );
 
+    logger.info("adding the POST /vice/analyses/:analysisID/suspend handler");
+    api.post(
+        "/vice/analyses/:analysisID/suspend",
+        auth.authnTokenMiddleware,
+        terrainHandler({
+            method: "POST",
+            pathname: "/vice/analyses/:analysisID/suspend",
+        })
+    );
+
+    logger.info("adding the POST /vice/analyses/:analysisID/resume handler");
+    api.post(
+        "/vice/analyses/:analysisID/resume",
+        auth.authnTokenMiddleware,
+        terrainHandler({
+            method: "POST",
+            pathname: "/vice/analyses/:analysisID/resume",
+        })
+    );
+
     logger.info(
         "adding the GET /admin/vice/concurrent-job-limits/:username handler"
     );

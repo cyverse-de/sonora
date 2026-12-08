@@ -60,8 +60,30 @@ export const runningVICEAnalysis = {
     app_name: "ten-rules-jupyter",
 };
 
+export const suspendedAgentAnalysis = {
+    description: "",
+    name: "jupyter-scipy-agent_analysis1",
+    can_share: true,
+    username: "ipcdev@iplantcollaborative.org",
+    app_id: "ca1cd542-f32e-11f1-9dba-deee21615441",
+    system_id: "interactive",
+    app_disabled: false,
+    batch: false,
+    enddate: "0",
+    status: "Suspended",
+    id: "b1a9d919-08e6-48d7-b828-c38b301cf7ca",
+    startdate: "1765213200000",
+    app_description: "JupyterLab run as an agent",
+    interactive_urls: ["https://a1b2c3d4e.agents.cyverse.run"],
+    notify: true,
+    resultfolderid:
+        "/iplant/home/ipcdev/analyses/jupyter-scipy-agent_analysis1-2026-12-08-10-00-00.0",
+    app_name: "jupyter-scipy-agent",
+};
+
 export const listing = {
     analyses: [
+        suspendedAgentAnalysis,
         {
             description: "",
             name: "DE_Word_Count_super_long_name_for_testing_purposes_Honorificabilitudinitatibus_califragilisticexpialidocious_Taumatawhakatangihangakoauauotamateaturipukakapikimaungahoronukupokaiwhenuakitanatahu_グレートブリテンおよび北アイルランド連合王国という言葉は本当に長い言葉-analysis1",

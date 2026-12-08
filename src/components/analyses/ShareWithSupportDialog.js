@@ -300,6 +300,21 @@ function FailedStateSupport(props) {
     );
 }
 
+function SuspendedStateSupport() {
+    const { t } = useTranslation("analyses");
+
+    return (
+        <dl>
+            <dt>
+                <HelpHeading>{t("statusHelpSuspendedHeader")}</HelpHeading>
+            </dt>
+            <dd>
+                <HelpContent>{t("statusHelpSuspended")}</HelpContent>
+            </dd>
+        </dl>
+    );
+}
+
 function RunningStateSupport(props) {
     const { analysis, baseId } = props;
 
@@ -482,6 +497,10 @@ const ShareWithSupportDialog = ({
                                 analysis={analysis}
                                 baseId={baseDebugID}
                             />
+                        )}
+
+                        {status === analysisStatus.SUSPENDED && (
+                            <SuspendedStateSupport />
                         )}
 
                         {status === analysisStatus.FAILED && (

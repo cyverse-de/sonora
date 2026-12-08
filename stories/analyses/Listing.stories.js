@@ -15,6 +15,7 @@ import {
 } from "../usageSummaryMock";
 
 import { info, listing } from "./AnalysesMocks";
+import { mockSuspendResume, mockTimeLimits } from "./SuspendResumeMocks";
 import { convertTimeLimitArgType, TimeLimitArgType } from "./ArgTypes";
 
 import Listing from "components/analyses/listing/Listing";
@@ -88,9 +89,8 @@ const AnalysesListingTemplate = ({ timeLimit, usageSummaryResponse }) => {
     }, [timeLimit, queryClient]);
 
     mockAxios.onGet(new RegExp("/api/analyses/.*/history")).reply(200, info);
-    mockAxios.onGet(new RegExp("/api/analyses/.*/time-limit")).reply(200, {
-        time_limit: convertTimeLimitArgType(timeLimit),
-    });
+    mockTimeLimits(mockAxios, convertTimeLimitArgType(timeLimit));
+    mockSuspendResume(mockAxios);
 
     mockAxios.onGet("/api/analyses").reply(200, listing);
 

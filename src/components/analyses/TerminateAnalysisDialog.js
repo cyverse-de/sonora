@@ -14,7 +14,7 @@ import { groupBy } from "common/functions";
 import DEDialog from "components/utils/DEDialog";
 import { useTranslation } from "i18n";
 import ids from "./ids";
-import { isInteractive } from "./utils";
+import { hasInteractiveUrls } from "./utils";
 
 function TerminateAnalysisDialog(props) {
     const {
@@ -31,7 +31,7 @@ function TerminateAnalysisDialog(props) {
     const analysisCount = selectedAnalyses?.length;
 
     const handleTerminateConfirmed = () => {
-        const mapIsVice = groupBy(selectedAnalyses, isInteractive);
+        const mapIsVice = groupBy(selectedAnalyses, hasInteractiveUrls);
         const viceAnalyses = mapIsVice?.true;
         const condorAnalyses = mapIsVice?.false;
 

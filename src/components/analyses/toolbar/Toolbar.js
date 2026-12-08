@@ -154,6 +154,8 @@ function AnalysesToolbar(props) {
         planCanShare,
         setPendingTerminationDlgOpen,
         handleTimeLimitExtnClick,
+        handleSuspendClick,
+        handleResumeClick,
         onRefreshSelected,
         setVICELogsDlgOpen,
     } = props;
@@ -295,6 +297,8 @@ function AnalysesToolbar(props) {
                             setPendingTerminationDlgOpen
                         }
                         handleTimeLimitExtnClick={handleTimeLimitExtnClick}
+                        handleSuspendClick={handleSuspendClick}
+                        handleResumeClick={handleResumeClick}
                         setVICELogsDlgOpen={setVICELogsDlgOpen}
                     />
                 )}

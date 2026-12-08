@@ -47,6 +47,7 @@ export default function DetailsPanel(props) {
                         {[
                             analysisStatus.SUBMITTED,
                             analysisStatus.RUNNING,
+                            analysisStatus.SUSPENDED,
                         ].includes(analysis?.status) && (
                             <Typography variant="body2">
                                 {analysis?.resultfolderid}

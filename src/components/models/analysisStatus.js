@@ -2,6 +2,7 @@ const analysisStatus = {
     UNKNOWN: "Unexpanded",
     SUBMITTED: "Submitted",
     RUNNING: "Running",
+    SUSPENDED: "Suspended",
     COMPLETED: "Completed",
     HELD: "Held",
     FAILED: "Failed",

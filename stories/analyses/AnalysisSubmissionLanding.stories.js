@@ -9,6 +9,7 @@ import {
 import {
     deWordCountAnalysis,
     runningVICEAnalysis,
+    suspendedAgentAnalysis,
     params,
     info,
 } from "./AnalysesMocks";
@@ -17,6 +18,7 @@ import AnalysisSubmissionLanding from "components/analyses/landing/AnalysisSubmi
 import { NotificationsProvider } from "contexts/pushNotifications";
 import { VICE_TIME_LIMIT_QUERY_KEY } from "serviceFacades/analyses";
 import { convertTimeLimitArgType, TimeLimitArgType } from "./ArgTypes";
+import { mockSuspendResume, mockTimeLimits } from "./SuspendResumeMocks";
 
 export default {
     title: "Analyses / Submission Landing",
@@ -41,9 +43,8 @@ const AnalysisSubmissionLandingTemplate = ({
     mockAxios
         .onGet(`/api/analyses/${analysis.id}/parameters`)
         .reply(200, params);
-    mockAxios
-        .onGet(new RegExp("/api/analyses/.*/time-limit"))
-        .reply(200, { time_limit: convertTimeLimitArgType(timeLimit) });
+    mockTimeLimits(mockAxios, convertTimeLimitArgType(timeLimit));
+    mockSuspendResume(mockAxios);
     mockAxios
         .onGet(new RegExp("/api/resource-usage/summary.*"))
         .reply(200, usageSummaryResponse);
@@ -66,10 +67,11 @@ const args = {
 };
 const argTypes = {
     analysis: {
-        options: ["DE", "VICE"],
+        options: ["DE", "VICE", "Suspended agent"],
         mapping: {
             DE: deWordCountAnalysis,
             VICE: runningVICEAnalysis,
+            "Suspended agent": suspendedAgentAnalysis,
         },
         control: { type: "select" },
     },

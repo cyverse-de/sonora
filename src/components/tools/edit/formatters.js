@@ -3,7 +3,7 @@
  *
  * @author psarando
  */
-import TOOL_TYPES from "components/models/ToolTypes";
+import TOOL_TYPES, { isInteractiveToolType } from "components/models/ToolTypes";
 
 /**
  * @typedef {object} Tool
@@ -236,7 +236,7 @@ export function formatSubmission(values, config, isAdmin) {
         description,
         version,
         type,
-        interactive: type === TOOL_TYPES.INTERACTIVE,
+        interactive: isInteractiveToolType(type),
     };
 
     const {
@@ -304,14 +304,15 @@ export function formatSubmission(values, config, isAdmin) {
 
     // These keys need to be added for interactive tools.
     if (submission.interactive) {
-        const interactive_apps = {
-            cas_url: config.vice.defaultCasUrl,
-            name: config.vice.defaultName,
-            image: config.vice.defaultImage,
-            cas_validate: config.vice.defaultCasValidate,
-        };
-
-        submission.container.interactive_apps = interactive_apps;
+        // Agents don't run behind vice-proxy, so they have no CAS settings.
+        if (type === TOOL_TYPES.INTERACTIVE) {
+            submission.container.interactive_apps = {
+                cas_url: config.vice.defaultCasUrl,
+                name: config.vice.defaultName,
+                image: config.vice.defaultImage,
+                cas_validate: config.vice.defaultCasValidate,
+            };
+        }
         submission.container.skip_tmp_mount = true;
 
         submission.container.container_ports = container_ports.map(

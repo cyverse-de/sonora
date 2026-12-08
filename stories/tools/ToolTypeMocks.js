@@ -1,6 +1,12 @@
 export const listing = {
     tool_types: [
         {
+            id: "79a85926-12c5-4f6e-8aee-1fdbaf392770",
+            name: "agent",
+            description: "AI agents that run in suspendable sandboxes.",
+            label: "Agent tools.",
+        },
+        {
             id: "6d0d2e24-854a-11e4-930b-5789a945c6bb",
             name: "executable",
             description: "Run at the University of Arizona",

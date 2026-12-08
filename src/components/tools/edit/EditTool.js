@@ -8,7 +8,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { formatSubmission, mapPropsToValues } from "./formatters";
 
-import TOOL_TYPES from "components/models/ToolTypes";
+import TOOL_TYPES, { isInteractiveToolType } from "components/models/ToolTypes";
 import { useConfig } from "contexts/config";
 import DEDialog from "components/utils/DEDialog";
 import ContainerDevices from "./ContainerDevices";
@@ -440,7 +440,7 @@ function EditToolForm(props) {
 
     const selectedToolType = values.type;
     const isOSGTool = selectedToolType === TOOL_TYPES.OSG;
-    const isInteractiveTool = selectedToolType === TOOL_TYPES.INTERACTIVE;
+    const isInteractiveTool = isInteractiveToolType(selectedToolType);
 
     return (
         <>
@@ -653,7 +653,7 @@ function resetOnTypeChange(currentType, form) {
     if (currentType !== TOOL_TYPES.OSG) {
         form.setFieldValue("container.image.osg_image_path", null);
     }
-    if (currentType !== TOOL_TYPES.INTERACTIVE) {
+    if (!isInteractiveToolType(currentType)) {
         form.setFieldValue("container.container_ports", []);
         form.setFieldValue("container.network_mode", "none");
     } else {

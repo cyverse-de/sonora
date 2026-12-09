@@ -2,6 +2,7 @@ import analysisStatus from "../models/analysisStatus";
 import constants from "../../constants";
 import NavigationConstants from "common/NavigationConstants";
 import { getUserName } from "components/utils/getUserName";
+import { formatDate } from "components/utils/DateFormatter";
 
 /**
  * Get the user who ran this analysis
@@ -313,6 +314,43 @@ const updateRunningViceJobs = (runningViceJobs, analysis) => {
 };
 
 /**
+ * Picks the line under an analysis's status on its page, so every analysis
+ * shows three lines: its time remaining while it has a time limit, when it
+ * ended once it has, and otherwise its app.
+ * @param {object} analysis
+ * @param {string} timeLimitCountdown - Empty until the time limit loads.
+ * @param {boolean} timeLimitPaused
+ * @returns {object|null} An analyses i18n key and its values, or null while
+ *  an interactive analysis's time limit loads.
+ */
+const getAnalysisContextLine = (
+    analysis,
+    timeLimitCountdown,
+    timeLimitPaused
+) => {
+    if (timeLimitCountdown) {
+        return {
+            key: timeLimitPaused
+                ? "timeLimitPausedCountdown"
+                : "timeLimitCountdown",
+            values: { timeLimitCountdown },
+        };
+    }
+    if (isTerminated(analysis) && parseInt(analysis.enddate, 10) > 0) {
+        return {
+            key: "analysisEnded",
+            values: { date: formatDate(analysis.enddate) },
+        };
+    }
+    if (canOpenInteractive(analysis)) {
+        return null;
+    }
+    return analysis?.app_name
+        ? { key: "analysisApp", values: { name: analysis.app_name } }
+        : null;
+};
+
+/**
  * Check if an analysis notification's payload is a whole analysis, as status
  * changes send. Other analysis notifications, such as time limit warnings,
  * only identify the analysis.
@@ -323,6 +361,7 @@ const isAnalysisPayload = (payload) => !!(payload?.id && payload?.status);
 
 export {
     canOpenInteractive,
+    getAnalysisContextLine,
     getAnalysisUser,
     hasInteractiveUrls,
     isAnalysisPayload,

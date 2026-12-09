@@ -48,6 +48,7 @@ import {
     allowAnalysisSuspend,
     allowAnalysisTimeExtn,
     canOpenInteractive,
+    getAnalysisContextLine,
     getAnalysisUser,
     isBatchAnalysis,
     isTerminated,
@@ -155,6 +156,11 @@ export default function AnalysisSubmissionLanding(props) {
 
     const handleTerminateSelected = () => setTerminateAnalysisDlgOpen(true);
     const isTerminatedAnalysis = isTerminated(analysis);
+    const contextLine = getAnalysisContextLine(
+        analysis,
+        timeLimitCountdown,
+        timeLimitPaused
+    );
     const sharable = analysis ? canShare([analysis]) : false;
     const interactiveUrls = analysis?.interactive_urls;
     const queryClient = useQueryClient();
@@ -390,23 +396,14 @@ export default function AnalysisSubmissionLanding(props) {
                                     analysis={analysis}
                                     date={formatDate(analysis?.startdate)}
                                 />
-                                {/* Holds its line until the countdown loads,
-                                    so the page below doesn't shift. */}
-                                {(isVICE || timeLimitCountdown) && (
-                                    <Typography
-                                        color="primary"
-                                        variant="subtitle2"
-                                    >
-                                        {timeLimitCountdown
-                                            ? t(
-                                                  timeLimitPaused
-                                                      ? "timeLimitPausedCountdown"
-                                                      : "timeLimitCountdown",
-                                                  { timeLimitCountdown }
-                                              )
-                                            : "\u00a0"}
-                                    </Typography>
-                                )}
+                                {/* Always present, even while the time limit
+                                    loads, so the page below doesn't shift and
+                                    the status line stays in the middle. */}
+                                <Typography color="primary" variant="subtitle2">
+                                    {contextLine
+                                        ? t(contextLine.key, contextLine.values)
+                                        : "\u00a0"}
+                                </Typography>
                             </Grid>
                         </Grid>
                     </Grid>

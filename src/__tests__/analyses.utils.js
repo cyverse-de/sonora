@@ -6,6 +6,7 @@ import {
     allowAnalysisSuspend,
     allowAnalysisTimeExtn,
     canOpenInteractive,
+    getAnalysisContextLine,
     hasInteractiveUrls,
     isAnalysisPayload,
     isInteractive,
@@ -13,6 +14,7 @@ import {
 } from "components/analyses/utils";
 import { durationToCountdown } from "components/analyses/useAnalysisTimeLimitCountdown";
 import { suspendResumeErrorKey } from "components/analyses/useSuspendResume";
+import { formatDate } from "components/utils/DateFormatter";
 
 const owner = "ipcdev";
 const config = {};
@@ -135,5 +137,33 @@ describe("isAnalysisPayload", () => {
         ${"a notification without a payload"} | ${undefined}                                                                | ${false}
     `("$desc: $expected", ({ payload, expected }) => {
         expect(isAnalysisPayload(payload)).toBe(expected);
+    });
+});
+
+describe("getAnalysisContextLine", () => {
+    const { RUNNING, SUSPENDED, SUBMITTED, COMPLETED, FAILED } = analysisStatus;
+    const ended = "1796834616976";
+    const withApp = (analysis) => ({ ...analysis, app_name: "Word Count" });
+    const app = { key: "analysisApp", values: { name: "Word Count" } };
+    const endedLine = {
+        key: "analysisEnded",
+        values: { date: formatDate(ended) },
+    };
+
+    test.each`
+        desc                                        | analysis                                            | countdown  | paused   | expected
+        ${"a running VICE analysis"}                | ${vice(RUNNING)}                                    | ${"23:32"} | ${false} | ${{ key: "timeLimitCountdown", values: { timeLimitCountdown: "23:32" } }}
+        ${"a suspended VICE analysis"}              | ${vice(SUSPENDED)}                                  | ${"23:32"} | ${true}  | ${{ key: "timeLimitPausedCountdown", values: { timeLimitCountdown: "23:32" } }}
+        ${"a VICE analysis whose limit is loading"} | ${withApp(vice(RUNNING))}                           | ${""}      | ${false} | ${null}
+        ${"a completed VICE analysis"}              | ${withApp({ ...vice(COMPLETED), enddate: ended })}  | ${""}      | ${false} | ${endedLine}
+        ${"a completed batch analysis"}             | ${withApp({ ...batch(COMPLETED), enddate: ended })} | ${""}      | ${false} | ${endedLine}
+        ${"a failed analysis with no end date"}     | ${withApp({ ...batch(FAILED), enddate: "0" })}      | ${""}      | ${false} | ${app}
+        ${"a running batch analysis"}               | ${withApp(batch(RUNNING))}                          | ${""}      | ${false} | ${app}
+        ${"a submitted batch analysis"}             | ${withApp(batch(SUBMITTED))}                        | ${""}      | ${false} | ${app}
+        ${"an analysis without an app name"}        | ${batch(RUNNING)}                                   | ${""}      | ${false} | ${null}
+    `("$desc", ({ analysis, countdown, paused, expected }) => {
+        expect(getAnalysisContextLine(analysis, countdown, paused)).toEqual(
+            expected
+        );
     });
 });

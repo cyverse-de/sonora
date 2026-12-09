@@ -10,6 +10,7 @@ import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
 import AnalysisSubmissionLanding from "components/analyses/landing/AnalysisSubmissionLanding";
+import withErrorAnnouncer from "components/error/withErrorAnnouncer";
 
 /**
  *
@@ -18,7 +19,7 @@ import AnalysisSubmissionLanding from "components/analyses/landing/AnalysisSubmi
  */
 
 export const BATCH_DRILL_DOWN = "batchDrillDown";
-export default function Analysis() {
+function Analysis({ showErrorAnnouncer }) {
     const router = useRouter();
 
     return (
@@ -26,9 +27,12 @@ export default function Analysis() {
             baseId="analysesLanding"
             id={router.query?.analysisId}
             view={router.query?.view}
+            showErrorAnnouncer={showErrorAnnouncer}
         />
     );
 }
+
+export default withErrorAnnouncer(Analysis);
 
 export async function getServerSideProps({ locale }) {
     return {

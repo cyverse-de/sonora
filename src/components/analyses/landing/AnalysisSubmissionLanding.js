@@ -379,6 +379,7 @@ export default function AnalysisSubmissionLanding(props) {
                     spacing={1}
                     justifyContent="space-between"
                     alignItems="center"
+                    sx={{ pb: 2 }}
                 >
                     <Grid>
                         <Grid container spacing={1} alignItems="center">

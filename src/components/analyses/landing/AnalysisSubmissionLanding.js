@@ -35,6 +35,7 @@ import useAnalysisTimeLimitCountdown, {
     timeLimitExtendedMessage,
 } from "../useAnalysisTimeLimitCountdown";
 import useSuspendResume from "../useSuspendResume";
+import SuspendResumeButton from "./SuspendResumeButton";
 
 import ShareWithSupportDialog from "components/analyses/ShareWithSupportDialog";
 import TerminateAnalysisDialog from "components/analyses/TerminateAnalysisDialog";
@@ -87,8 +88,6 @@ import {
     Cancel as CancelIcon,
     ExpandMore,
     HourglassEmptyRounded as HourGlassIcon,
-    Pause as SuspendIcon,
-    PlayArrow as ResumeIcon,
     Refresh,
     Launch,
 } from "@mui/icons-material";
@@ -366,7 +365,14 @@ export default function AnalysisSubmissionLanding(props) {
                 }}
             >
                 {view === BATCH_DRILL_DOWN && <BackButton />}
-                <Grid container spacing={1}>
+                {/* The buttons sit at the right edge, so the status text's
+                    width doesn't move them. */}
+                <Grid
+                    container
+                    spacing={1}
+                    justifyContent="space-between"
+                    alignItems="flex-start"
+                >
                     <Grid>
                         <Grid container spacing={1}>
                             <Grid>
@@ -383,24 +389,28 @@ export default function AnalysisSubmissionLanding(props) {
                                     analysis={analysis}
                                     date={formatDate(analysis?.startdate)}
                                 />
-                                {timeLimitCountdown && (
+                                {/* Holds its line until the countdown loads,
+                                    so the page below doesn't shift. */}
+                                {(isVICE || timeLimitCountdown) && (
                                     <Typography
                                         color="primary"
                                         variant="subtitle2"
                                     >
-                                        {t(
-                                            timeLimitPaused
-                                                ? "timeLimitPausedCountdown"
-                                                : "timeLimitCountdown",
-                                            { timeLimitCountdown }
-                                        )}
+                                        {timeLimitCountdown
+                                            ? t(
+                                                  timeLimitPaused
+                                                      ? "timeLimitPausedCountdown"
+                                                      : "timeLimitCountdown",
+                                                  { timeLimitCountdown }
+                                              )
+                                            : "\u00a0"}
                                     </Typography>
                                 )}
                             </Grid>
                         </Grid>
                     </Grid>
                     <Grid>
-                        <Grid container spacing={1}>
+                        <Grid container spacing={1} justifyContent="flex-end">
                             {!isMdDown && (
                                 <>
                                     {isVICE && !isTerminatedAnalysis && (
@@ -408,7 +418,7 @@ export default function AnalysisSubmissionLanding(props) {
                                             <Button
                                                 id={buildID(
                                                     baseId,
-                                                    ids.REFRESH_BTN
+                                                    ids.MENUITEM_GOTO_VICE
                                                 )}
                                                 variant="outlined"
                                                 size="small"
@@ -427,64 +437,20 @@ export default function AnalysisSubmissionLanding(props) {
                                             </Button>
                                         </Grid>
                                     )}
-                                    <Grid>
-                                        <Button
-                                            id={buildID(
-                                                baseId,
-                                                ids.REFRESH_BTN
-                                            )}
-                                            variant="outlined"
-                                            size="small"
-                                            disableElevation
-                                            color="primary"
-                                            onClick={refreshAnalysis}
-                                            startIcon={<Refresh />}
-                                        >
-                                            {!isSmDown && <>{t("refresh")}</>}
-                                        </Button>
-                                    </Grid>
-                                    {allowSuspend && (
+                                    {(allowSuspend || allowResume) && (
                                         <Grid>
-                                            <Button
-                                                id={buildID(
-                                                    baseId,
-                                                    ids.MENUITEM_SUSPEND
-                                                )}
-                                                variant="outlined"
-                                                size="small"
-                                                disableElevation
-                                                color="primary"
+                                            <SuspendResumeButton
+                                                baseId={baseId}
+                                                allowResume={allowResume}
                                                 disabled={actionPending}
-                                                onClick={() =>
+                                                showLabel={!isSmDown}
+                                                onSuspend={() =>
                                                     suspend(analysis)
                                                 }
-                                                startIcon={<SuspendIcon />}
-                                            >
-                                                {!isSmDown && (
-                                                    <>{t("suspend")}</>
-                                                )}
-                                            </Button>
-                                        </Grid>
-                                    )}
-                                    {allowResume && (
-                                        <Grid>
-                                            <Button
-                                                id={buildID(
-                                                    baseId,
-                                                    ids.MENUITEM_RESUME
-                                                )}
-                                                variant="outlined"
-                                                size="small"
-                                                disableElevation
-                                                color="primary"
-                                                disabled={actionPending}
-                                                onClick={() => resume(analysis)}
-                                                startIcon={<ResumeIcon />}
-                                            >
-                                                {!isSmDown && (
-                                                    <>{t("resume")}</>
-                                                )}
-                                            </Button>
+                                                onResume={() =>
+                                                    resume(analysis)
+                                                }
+                                            />
                                         </Grid>
                                     )}
                                     {allowTimeExtn && (
@@ -543,6 +509,22 @@ export default function AnalysisSubmissionLanding(props) {
                                             </Button>
                                         </Grid>
                                     )}
+                                    <Grid>
+                                        <Button
+                                            id={buildID(
+                                                baseId,
+                                                ids.REFRESH_BTN
+                                            )}
+                                            variant="outlined"
+                                            size="small"
+                                            disableElevation
+                                            color="primary"
+                                            onClick={refreshAnalysis}
+                                            startIcon={<Refresh />}
+                                        >
+                                            {!isSmDown && <>{t("refresh")}</>}
+                                        </Button>
+                                    </Grid>
                                 </>
                             )}
 

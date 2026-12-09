@@ -159,7 +159,8 @@ export default function AnalysisSubmissionLanding(props) {
     const contextLine = getAnalysisContextLine(
         analysis,
         timeLimitCountdown,
-        timeLimitPaused
+        timeLimitPaused,
+        timeLimit
     );
     const sharable = analysis ? canShare([analysis]) : false;
     const interactiveUrls = analysis?.interactive_urls;

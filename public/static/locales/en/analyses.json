@@ -138,6 +138,7 @@
     "theirs": "Shared with me",
     "timeLimitExtendedPaused": "Time limit for {{analysisName}} has been extended. It has {{timeLimitCountdown}} left, paused while the analysis is suspended.",
     "timeLimitPausedCountdown": "Paused - {{timeLimitCountdown}} remaining",
+    "timeLimitReached": "Time limit reached - extend it to resume",
     "type": "App Type",
     "updateComments": "Update Comments...",
     "user": "User",

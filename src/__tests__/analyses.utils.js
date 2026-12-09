@@ -145,25 +145,31 @@ describe("getAnalysisContextLine", () => {
     const ended = "1796834616976";
     const withApp = (analysis) => ({ ...analysis, app_name: "Word Count" });
     const app = { key: "analysisApp", values: { name: "Word Count" } };
+    const past = Date.now() - 60 * 1000;
+    const future = Date.now() + 60 * 60 * 1000;
+    const reached = { key: "timeLimitReached", values: {} };
     const endedLine = {
         key: "analysisEnded",
         values: { date: formatDate(ended) },
     };
 
     test.each`
-        desc                                        | analysis                                            | countdown  | paused   | expected
-        ${"a running VICE analysis"}                | ${vice(RUNNING)}                                    | ${"23:32"} | ${false} | ${{ key: "timeLimitCountdown", values: { timeLimitCountdown: "23:32" } }}
-        ${"a suspended VICE analysis"}              | ${vice(SUSPENDED)}                                  | ${"23:32"} | ${true}  | ${{ key: "timeLimitPausedCountdown", values: { timeLimitCountdown: "23:32" } }}
-        ${"a VICE analysis whose limit is loading"} | ${withApp(vice(RUNNING))}                           | ${""}      | ${false} | ${null}
-        ${"a completed VICE analysis"}              | ${withApp({ ...vice(COMPLETED), enddate: ended })}  | ${""}      | ${false} | ${endedLine}
-        ${"a completed batch analysis"}             | ${withApp({ ...batch(COMPLETED), enddate: ended })} | ${""}      | ${false} | ${endedLine}
-        ${"a failed analysis with no end date"}     | ${withApp({ ...batch(FAILED), enddate: "0" })}      | ${""}      | ${false} | ${app}
-        ${"a running batch analysis"}               | ${withApp(batch(RUNNING))}                          | ${""}      | ${false} | ${app}
-        ${"a submitted batch analysis"}             | ${withApp(batch(SUBMITTED))}                        | ${""}      | ${false} | ${app}
-        ${"an analysis without an app name"}        | ${batch(RUNNING)}                                   | ${""}      | ${false} | ${null}
-    `("$desc", ({ analysis, countdown, paused, expected }) => {
-        expect(getAnalysisContextLine(analysis, countdown, paused)).toEqual(
-            expected
-        );
+        desc                                          | analysis                                            | countdown  | paused   | limit        | expected
+        ${"a running VICE analysis"}                  | ${vice(RUNNING)}                                    | ${"23:32"} | ${false} | ${future}    | ${{ key: "timeLimitCountdown", values: { timeLimitCountdown: "23:32" } }}
+        ${"a suspended VICE analysis"}                | ${vice(SUSPENDED)}                                  | ${"23:32"} | ${true}  | ${future}    | ${{ key: "timeLimitPausedCountdown", values: { timeLimitCountdown: "23:32" } }}
+        ${"a VICE analysis whose limit is loading"}   | ${withApp(vice(RUNNING))}                           | ${""}      | ${false} | ${undefined} | ${null}
+        ${"a suspended VICE analysis past its limit"} | ${withApp(vice(SUSPENDED))}                         | ${""}      | ${false} | ${past}      | ${reached}
+        ${"a running VICE analysis past its limit"}   | ${withApp(vice(RUNNING))}                           | ${""}      | ${false} | ${past}      | ${reached}
+        ${"a paused VICE analysis with no countdown"} | ${withApp(vice(SUSPENDED))}                         | ${""}      | ${true}  | ${past}      | ${null}
+        ${"a completed VICE analysis"}                | ${withApp({ ...vice(COMPLETED), enddate: ended })}  | ${""}      | ${false} | ${past}      | ${endedLine}
+        ${"a completed batch analysis"}               | ${withApp({ ...batch(COMPLETED), enddate: ended })} | ${""}      | ${false} | ${undefined} | ${endedLine}
+        ${"a failed analysis with no end date"}       | ${withApp({ ...batch(FAILED), enddate: "0" })}      | ${""}      | ${false} | ${undefined} | ${app}
+        ${"a running batch analysis"}                 | ${withApp(batch(RUNNING))}                          | ${""}      | ${false} | ${undefined} | ${app}
+        ${"a submitted batch analysis"}               | ${withApp(batch(SUBMITTED))}                        | ${""}      | ${false} | ${undefined} | ${app}
+        ${"an analysis without an app name"}          | ${batch(RUNNING)}                                   | ${""}      | ${false} | ${undefined} | ${null}
+    `("$desc", ({ analysis, countdown, paused, limit, expected }) => {
+        expect(
+            getAnalysisContextLine(analysis, countdown, paused, limit)
+        ).toEqual(expected);
     });
 });

@@ -315,18 +315,22 @@ const updateRunningViceJobs = (runningViceJobs, analysis) => {
 
 /**
  * Picks the line under an analysis's status on its page, so every analysis
- * shows three lines: its time remaining while it has a time limit, when it
- * ended once it has, and otherwise its app.
+ * shows three lines: its time remaining while it has a time limit, that the
+ * limit was reached once it's past it, when it ended once it has, and
+ * otherwise its app.
  * @param {object} analysis
- * @param {string} timeLimitCountdown - Empty until the time limit loads.
+ * @param {string} timeLimitCountdown - Empty until the time limit loads, and
+ *  once it has passed.
  * @param {boolean} timeLimitPaused
+ * @param {number} timeLimit - The planned end in milliseconds, once loaded.
  * @returns {object|null} An analyses i18n key and its values, or null while
  *  an interactive analysis's time limit loads.
  */
 const getAnalysisContextLine = (
     analysis,
     timeLimitCountdown,
-    timeLimitPaused
+    timeLimitPaused,
+    timeLimit
 ) => {
     if (timeLimitCountdown) {
         return {
@@ -343,7 +347,9 @@ const getAnalysisContextLine = (
         };
     }
     if (canOpenInteractive(analysis)) {
-        return null;
+        return !timeLimitPaused && timeLimit > 0 && timeLimit <= Date.now()
+            ? { key: "timeLimitReached", values: {} }
+            : null;
     }
     return analysis?.app_name
         ? { key: "analysisApp", values: { name: analysis.app_name } }

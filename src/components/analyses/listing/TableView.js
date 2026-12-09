@@ -393,9 +393,10 @@ function TableView(props) {
                             ? undefined
                             : {
                                   tableLayout: "fixed",
-                                  [`& .${tableCellClasses.paddingCheckbox}`]: {
-                                      width: 52,
-                                  },
+                                  [`& .${tableCellClasses.root}.${tableCellClasses.paddingCheckbox}`]:
+                                      {
+                                          width: 52,
+                                      },
                               }
                     }
                     size="small"

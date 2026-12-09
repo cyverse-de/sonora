@@ -85,6 +85,7 @@ function DotMenuItems(props) {
         isBatch,
         isVICE,
         allowTimeExtn,
+        actionPending,
         allowSuspend,
         allowResume,
         allowCancel,
@@ -289,19 +290,21 @@ function DotMenuItems(props) {
             </MenuItem>
         ),
         allowTimeExtn && [
-            <MenuItem
-                key={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
-                id={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
-                onClick={() => {
-                    onClose();
-                    handleTimeLimitExtnClick(timeLimit, pausedRemaining);
-                }}
-            >
-                <ListItemIcon>
-                    <HourGlassIcon fontSize="small" />
-                </ListItemIcon>
-                <ListItemText primary={t("extendTime")} />
-            </MenuItem>,
+            !actionPending && (
+                <MenuItem
+                    key={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
+                    id={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
+                    onClick={() => {
+                        onClose();
+                        handleTimeLimitExtnClick(timeLimit, pausedRemaining);
+                    }}
+                >
+                    <ListItemIcon>
+                        <HourGlassIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText primary={t("extendTime")} />
+                </MenuItem>
+            ),
             <MenuItem
                 id={buildID(baseId, ids.MENUITEM_VIEW_LOGS)}
                 key={buildID(baseId, ids.MENUITEM_VIEW_LOGS)}
@@ -372,6 +375,7 @@ function AnalysesDotMenu({
     setSharingDlgOpen,
     setVICELogsDlgOpen,
     showErrorAnnouncer,
+    pendingIds = [],
     ...props
 }) {
     // These props need to be spread down into DotMenuItems below.
@@ -411,6 +415,18 @@ function AnalysesDotMenu({
         allowRelaunch = allowAnalysesRelaunch(selectedAnalyses);
     }
 
+    // Offer no new request for analyses that already have one in flight.
+    const actionPending = !!selectedAnalyses?.some((a) =>
+        pendingIds.includes(a?.id)
+    );
+    if (actionPending) {
+        allowSuspend = false;
+        allowResume = false;
+        allowCancel = false;
+        allowDelete = false;
+        allowRelaunch = false;
+    }
+
     useQuery({
         queryKey: [VICE_TIME_LIMIT_QUERY_KEY, analysis?.id, analysis?.status],
         queryFn: () => getTimeLimitForVICEAnalysis(analysis?.id),
@@ -441,6 +457,7 @@ function AnalysesDotMenu({
                     isBatch={isBatch}
                     isVICE={isVICE}
                     allowTimeExtn={allowTimeExtn}
+                    actionPending={actionPending}
                     allowSuspend={allowSuspend}
                     allowResume={allowResume}
                     allowCancel={allowCancel}

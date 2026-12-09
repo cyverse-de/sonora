@@ -149,7 +149,7 @@ function Listing(props) {
     // Get QueryClient from the context
     const queryClient = useQueryClient();
 
-    const { isFetching, error } = useQuery({
+    const { isInitialLoading, isFetching, error } = useQuery({
         queryKey: analysesKey,
         queryFn: () => getAnalyses(analysesKey[1]),
         enabled: analysesListingQueryEnabled,
@@ -159,25 +159,31 @@ function Listing(props) {
         },
     });
 
-    const { mutate: deleteAnalysesMutation, isLoading: deleteLoading } =
-        useMutation(deleteAnalyses, {
-            onSuccess: () => {
-                setSelected([]);
-                queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]);
-            },
-            onError: (error) => {
-                showErrorAnnouncer(t("analysesDeleteError"), error);
-            },
-        });
+    const {
+        mutate: deleteAnalysesMutation,
+        isLoading: deleteLoading,
+        variables: deleteTargets,
+    } = useMutation(deleteAnalyses, {
+        onSuccess: () => {
+            setSelected([]);
+            queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]);
+        },
+        onError: (error) => {
+            showErrorAnnouncer(t("analysesDeleteError"), error);
+        },
+    });
 
-    const { mutate: relaunchAnalysesMutation, isLoading: relaunchLoading } =
-        useMutation(relaunchAnalyses, {
-            onSuccess: () =>
-                queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]),
-            onError: (error) => {
-                showErrorAnnouncer(t("analysesRelaunchError"), error);
-            },
-        });
+    const {
+        mutate: relaunchAnalysesMutation,
+        isLoading: relaunchLoading,
+        variables: relaunchTargets,
+    } = useMutation(relaunchAnalyses, {
+        onSuccess: () =>
+            queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]),
+        onError: (error) => {
+            showErrorAnnouncer(t("analysesRelaunchError"), error);
+        },
+    });
 
     const {
         mutate: renameAnalysisMutation,
@@ -221,45 +227,48 @@ function Listing(props) {
         },
     });
 
-    const { mutate: analysesCancelMutation, isLoading: cancelLoading } =
-        useMutation(cancelAnalyses, {
-            onSuccess: (analyses, { job_status }) => {
-                trackIntercomEvent(IntercomEvents.ANALYSIS_CANCELLED, analyses);
-                announce({
-                    text: t("analysisCancelSuccess", {
-                        count: analyses?.length,
-                        name: selectedAnalysis?.name,
-                    }),
-                    variant: SUCCESS,
-                });
-                const analysisIds = analyses?.map(({ id }) => id);
+    const {
+        mutate: analysesCancelMutation,
+        isLoading: cancelLoading,
+        variables: cancelTargets,
+    } = useMutation(cancelAnalyses, {
+        onSuccess: (analyses, { job_status }) => {
+            trackIntercomEvent(IntercomEvents.ANALYSIS_CANCELLED, analyses);
+            announce({
+                text: t("analysisCancelSuccess", {
+                    count: analyses?.length,
+                    name: selectedAnalysis?.name,
+                }),
+                variant: SUCCESS,
+            });
+            const analysisIds = analyses?.map(({ id }) => id);
 
-                const newPage = {
-                    ...data,
-                    analyses: data.analyses.map((a) =>
-                        analysisIds?.includes(a.id)
-                            ? {
-                                  ...a,
-                                  status: job_status || analysisStatus.CANCELED,
-                              }
-                            : a
-                    ),
-                };
+            const newPage = {
+                ...data,
+                analyses: data.analyses.map((a) =>
+                    analysisIds?.includes(a.id)
+                        ? {
+                              ...a,
+                              status: job_status || analysisStatus.CANCELED,
+                          }
+                        : a
+                ),
+            };
 
-                setData(newPage);
-                queryClient.setQueryData(analysesKey, newPage);
-            },
-            onError: (error) => {
-                showErrorAnnouncer(
-                    t("analysisCancelError", { count: selected.length }),
-                    error
-                );
-                if (selected.length > 1) {
-                    // Some analyses may have been successfully canceled.
-                    queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]);
-                }
-            },
-        });
+            setData(newPage);
+            queryClient.setQueryData(analysesKey, newPage);
+        },
+        onError: (error) => {
+            showErrorAnnouncer(
+                t("analysisCancelError", { count: selected.length }),
+                error
+            );
+            if (selected.length > 1) {
+                // Some analyses may have been successfully canceled.
+                queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]);
+            }
+        },
+    });
 
     const { mutate: shareAnalysesMutation, isLoading: shareLoading } =
         useMutation(submitAnalysisSupportRequest, {
@@ -275,32 +284,35 @@ function Listing(props) {
             },
         });
 
-    const { mutate: doTimeLimitExtension, isLoading: extensionLoading } =
-        useMutation(extendVICEAnalysisTimeLimit, {
-            onSuccess: (resp) => {
-                setConfirmExtendTimeLimitDlgOpen(false);
-                const newTimeLimit = resp?.time_limit * 1000;
-                setTimeLimit(newTimeLimit || null);
-                //convert the response from seconds to milliseconds
-                announce({
-                    text: timeLimitExtendedMessage(
-                        t,
-                        resp,
-                        getSelectedAnalyses()[0]?.name
-                    ),
-                    variant: SUCCESS,
-                });
-                queryClient.invalidateQueries([VICE_TIME_LIMIT_QUERY_KEY]);
-            },
-            onError: (error) => {
-                showErrorAnnouncer(t("analysesRelaunchError"), error);
-            },
-        });
+    const {
+        mutate: doTimeLimitExtension,
+        isLoading: extensionLoading,
+        variables: extensionTarget,
+    } = useMutation(extendVICEAnalysisTimeLimit, {
+        onSuccess: (resp) => {
+            setConfirmExtendTimeLimitDlgOpen(false);
+            const newTimeLimit = resp?.time_limit * 1000;
+            setTimeLimit(newTimeLimit || null);
+            //convert the response from seconds to milliseconds
+            announce({
+                text: timeLimitExtendedMessage(
+                    t,
+                    resp,
+                    getSelectedAnalyses()[0]?.name
+                ),
+                variant: SUCCESS,
+            });
+            queryClient.invalidateQueries([VICE_TIME_LIMIT_QUERY_KEY]);
+        },
+        onError: (error) => {
+            showErrorAnnouncer(t("analysesRelaunchError"), error);
+        },
+    });
 
     const {
         suspend,
         resume,
-        isLoading: suspendResumeLoading,
+        pendingIds: suspendResumePendingIds,
     } = useSuspendResume(showErrorAnnouncer);
 
     const addItemsToBag = useBagAddItems({
@@ -697,15 +709,21 @@ function Listing(props) {
         queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]);
     };
 
+    // Only a page with nothing to show yet is replaced by placeholder rows.
+    // Refetches and actions keep the rows visible, and an action disables
+    // only the buttons of the analyses it's acting on.
     const isLoading = isQueryLoading([
-        isFetching,
-        cancelLoading,
-        deleteLoading,
-        relaunchLoading,
-        extensionLoading,
-        suspendResumeLoading,
+        isInitialLoading,
         isFetchingUsageSummary,
     ]);
+    const pendingIds = [
+        ...(deleteLoading ? deleteTargets : []),
+        ...(relaunchLoading ? relaunchTargets : []),
+        ...(cancelLoading ? cancelTargets.ids : []),
+        ...(extensionLoading ? [extensionTarget.id] : []),
+        ...suspendResumePendingIds,
+    ];
+    const isRefreshing = isFetching || pendingIds.length > 0;
 
     return (
         <>
@@ -741,11 +759,14 @@ function Listing(props) {
                 }}
                 handleSuspendClick={suspend}
                 handleResumeClick={resume}
+                pendingIds={pendingIds}
                 onRefreshSelected={onRefreshSelected}
                 setVICELogsDlgOpen={setVICELogsDlgOpen}
             />
             <TableView
                 loading={isLoading}
+                refreshing={isRefreshing}
+                pendingIds={pendingIds}
                 error={error}
                 listing={data}
                 baseId={baseId}

@@ -79,6 +79,7 @@ import {
     Button,
     Divider,
     Grid,
+    LinearProgress,
     Typography,
     useTheme,
 } from "@mui/material";
@@ -181,17 +182,25 @@ export default function AnalysisSubmissionLanding(props) {
                         status,
                         enddate,
                     });
+                    queryClient.invalidateQueries([
+                        ANALYSIS_HISTORY_QUERY_KEY,
+                        id,
+                    ]);
                 }
             }
         }
-    }, [analysis, currentNotification, id]);
+    }, [analysis, currentNotification, id, queryClient]);
 
     const refreshAnalysis = () => {
         queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY, id]);
         queryClient.invalidateQueries([ANALYSIS_HISTORY_QUERY_KEY, id]);
     };
 
-    const { isFetching, error: analysisFetchError } = useQuery({
+    const {
+        isInitialLoading,
+        isFetching,
+        error: analysisFetchError,
+    } = useQuery({
         queryKey: [ANALYSES_LISTING_QUERY_KEY, id],
         queryFn: () => getAnalysis(id),
         enabled: !!id,
@@ -315,12 +324,12 @@ export default function AnalysisSubmissionLanding(props) {
         });
     };
 
-    const busy =
-        isFetching ||
-        analysisLoading ||
-        extensionLoading ||
-        suspendResumeLoading ||
-        isFetchingUsageSummary;
+    // Only the first load replaces the page with placeholders. Refetches and
+    // actions keep it visible, and an action disables the buttons that would
+    // start another request.
+    const busy = isInitialLoading || isFetchingUsageSummary;
+    const actionPending =
+        analysisLoading || extensionLoading || suspendResumeLoading;
 
     if (busy) {
         return <GridLoading rows={25} baseId={baseId} />;
@@ -342,6 +351,14 @@ export default function AnalysisSubmissionLanding(props) {
 
     return (
         <PageWrapper appBarHeight={75}>
+            {/* Kept in the layout while hidden so the page doesn't shift. */}
+            <LinearProgress
+                id={buildID(baseId, ids.LOADING)}
+                sx={{
+                    visibility:
+                        isFetching || actionPending ? "visible" : "hidden",
+                }}
+            />
             <div
                 style={{
                     margin: theme.spacing(0.2),
@@ -437,6 +454,7 @@ export default function AnalysisSubmissionLanding(props) {
                                                 size="small"
                                                 disableElevation
                                                 color="primary"
+                                                disabled={actionPending}
                                                 onClick={() =>
                                                     suspend(analysis)
                                                 }
@@ -459,6 +477,7 @@ export default function AnalysisSubmissionLanding(props) {
                                                 size="small"
                                                 disableElevation
                                                 color="primary"
+                                                disabled={actionPending}
                                                 onClick={() => resume(analysis)}
                                                 startIcon={<ResumeIcon />}
                                             >
@@ -479,6 +498,7 @@ export default function AnalysisSubmissionLanding(props) {
                                                 size="small"
                                                 disableElevation
                                                 color="primary"
+                                                disabled={actionPending}
                                                 onClick={() => {
                                                     setConfirmExtendTimeLimitDlgOpen(
                                                         true
@@ -503,11 +523,18 @@ export default function AnalysisSubmissionLanding(props) {
                                                 size="small"
                                                 disableElevation
                                                 color="primary"
+                                                disabled={actionPending}
                                                 onClick={() => {
                                                     handleTerminateSelected();
                                                 }}
                                                 startIcon={
-                                                    <CancelIcon color="error" />
+                                                    <CancelIcon
+                                                        color={
+                                                            actionPending
+                                                                ? "disabled"
+                                                                : "error"
+                                                        }
+                                                    />
                                                 }
                                             >
                                                 {!isSmDown && (
@@ -530,16 +557,24 @@ export default function AnalysisSubmissionLanding(props) {
                                         <DotMenuItems
                                             isBatch={isBatch}
                                             isVICE={isVICE}
-                                            allowTimeExtn={allowTimeExtn}
-                                            allowSuspend={allowSuspend}
-                                            allowResume={allowResume}
+                                            allowTimeExtn={
+                                                allowTimeExtn && !actionPending
+                                            }
+                                            allowSuspend={
+                                                allowSuspend && !actionPending
+                                            }
+                                            allowResume={
+                                                allowResume && !actionPending
+                                            }
                                             handleSuspendClick={() =>
                                                 suspend(analysis)
                                             }
                                             handleResumeClick={() =>
                                                 resume(analysis)
                                             }
-                                            allowCancel={allowCancel}
+                                            allowCancel={
+                                                allowCancel && !actionPending
+                                            }
                                             allowRelaunch={allowRelaunch}
                                             allowEdit={allowEdit}
                                             onClose={onClose}

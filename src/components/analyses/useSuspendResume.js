@@ -7,7 +7,6 @@ import { useTranslation } from "i18n";
 import { announce } from "components/announcer/CyVerseAnnouncer";
 import { SUCCESS } from "components/announcer/AnnouncerConstants";
 import {
-    ANALYSES_LISTING_QUERY_KEY,
     VICE_TIME_LIMIT_QUERY_KEY,
     resumeVICEAnalysis,
     suspendVICEAnalysis,
@@ -41,8 +40,8 @@ function useAnalysisAction(action, request, successKey, showErrorAnnouncer) {
                 text: t(successKey, { name: analysis.name }),
                 variant: SUCCESS,
             });
-            // The new status arrives as a notification once the operator is done.
-            queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]);
+            // The new status arrives as a notification once the operator is
+            // done, so listings update without being fetched again.
             queryClient.invalidateQueries([
                 VICE_TIME_LIMIT_QUERY_KEY,
                 analysis.id,
@@ -62,16 +61,25 @@ function useAnalysisAction(action, request, successKey, showErrorAnnouncer) {
 /**
  * @param {function} showErrorAnnouncer - From withErrorAnnouncer.
  * @returns {object} suspend and resume mutate functions, called with the
- *  analysis, and whether either request is in flight.
+ *  analysis, whether either request is in flight, and the IDs of the analyses
+ *  with a request in flight.
  */
 export default function useSuspendResume(showErrorAnnouncer) {
-    const { mutate: suspend, isLoading: suspendLoading } = useAnalysisAction(
+    const {
+        mutate: suspend,
+        isLoading: suspendLoading,
+        variables: suspendTarget,
+    } = useAnalysisAction(
         "suspend",
         suspendVICEAnalysis,
         "suspendRequested",
         showErrorAnnouncer
     );
-    const { mutate: resume, isLoading: resumeLoading } = useAnalysisAction(
+    const {
+        mutate: resume,
+        isLoading: resumeLoading,
+        variables: resumeTarget,
+    } = useAnalysisAction(
         "resume",
         resumeVICEAnalysis,
         "resumeRequested",
@@ -82,5 +90,9 @@ export default function useSuspendResume(showErrorAnnouncer) {
         suspend,
         resume,
         isLoading: suspendLoading || resumeLoading,
+        pendingIds: [
+            suspendLoading && suspendTarget?.id,
+            resumeLoading && resumeTarget?.id,
+        ].filter(Boolean),
     };
 }

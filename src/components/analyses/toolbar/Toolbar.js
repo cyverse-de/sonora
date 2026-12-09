@@ -156,6 +156,7 @@ function AnalysesToolbar(props) {
         handleTimeLimitExtnClick,
         handleSuspendClick,
         handleResumeClick,
+        pendingIds,
         onRefreshSelected,
         setVICELogsDlgOpen,
     } = props;
@@ -299,6 +300,7 @@ function AnalysesToolbar(props) {
                         handleTimeLimitExtnClick={handleTimeLimitExtnClick}
                         handleSuspendClick={handleSuspendClick}
                         handleResumeClick={handleResumeClick}
+                        pendingIds={pendingIds}
                         setVICELogsDlgOpen={setVICELogsDlgOpen}
                     />
                 )}

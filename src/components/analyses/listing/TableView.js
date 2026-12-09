@@ -39,6 +39,7 @@ import EmptyTable from "components/table/EmptyTable";
 import { useConfig } from "contexts/config";
 
 import {
+    LinearProgress,
     Link as MUILink,
     Paper,
     Table,
@@ -150,6 +151,7 @@ const AnalysisRow = withErrorAnnouncer((props) => {
         username,
         parentId,
         selected,
+        actionPending,
         handleClick,
         handleInteractiveUrlClick,
         handleTerminateSelected,
@@ -249,6 +251,7 @@ const AnalysisRow = withErrorAnnouncer((props) => {
                 <TableCell>
                     <Actions
                         analysis={analysis}
+                        actionPending={actionPending}
                         allowCancel={allowCancel}
                         allowResume={allowResume}
                         allowSuspend={allowSuspend}
@@ -318,6 +321,8 @@ const columnData = (t) => {
 function TableView(props) {
     const {
         loading,
+        refreshing = false,
+        pendingIds = [],
         error,
         username,
         listing,
@@ -362,77 +367,93 @@ function TableView(props) {
     }
 
     return (
-        <TableContainer component={Paper} style={{ overflow: "auto" }}>
-            <Table
-                id={tableId}
-                stickyHeader={true}
-                size="small"
-                aria-label={t("ariaTableListing")}
-            >
-                <DETableHead
-                    baseId={baseId}
-                    selectable={true}
-                    numSelected={selected.length}
-                    rowsInPage={listing?.analyses?.length || 0}
-                    order={order}
-                    orderBy={orderBy}
-                    columnData={columns}
-                    onRequestSort={handleRequestSort}
-                    onSelectAllClick={handleSelectAllClick}
-                />
-                {loading && (
-                    <TableLoading
-                        numColumns={columns.length + 2}
-                        numRows={25}
-                        baseId={tableId}
+        <>
+            {/* Kept in the layout while hidden so rows don't shift. */}
+            <LinearProgress
+                id={buildID(tableId, ids.LOADING)}
+                sx={{
+                    visibility: refreshing && !loading ? "visible" : "hidden",
+                }}
+            />
+            <TableContainer component={Paper} style={{ overflow: "auto" }}>
+                <Table
+                    id={tableId}
+                    stickyHeader={true}
+                    size="small"
+                    aria-label={t("ariaTableListing")}
+                >
+                    <DETableHead
+                        baseId={baseId}
+                        selectable={true}
+                        numSelected={selected.length}
+                        rowsInPage={listing?.analyses?.length || 0}
+                        order={order}
+                        orderBy={orderBy}
+                        columnData={columns}
+                        onRequestSort={handleRequestSort}
+                        onSelectAllClick={handleSelectAllClick}
                     />
-                )}
-                {!loading && (
-                    <TableBody>
-                        {(!analyses || analyses.length === 0) && !error && (
-                            <EmptyTable
-                                message={t("noAnalyses")}
-                                numColumns={columns.length}
-                            />
-                        )}
-                        {analyses &&
-                            analyses.length > 0 &&
-                            analyses.map((analysis, index) => (
-                                <AnalysisRow
-                                    key={analysis.id}
-                                    baseId={tableId}
-                                    index={index}
-                                    analysis={analysis}
-                                    username={username}
-                                    parentId={parentId}
-                                    selected={selected}
-                                    handleClick={handleClick}
-                                    handleInteractiveUrlClick={
-                                        handleInteractiveUrlClick
-                                    }
-                                    handleTerminateSelected={
-                                        handleTerminateSelected
-                                    }
-                                    handleBatchIconClick={handleBatchIconClick}
-                                    handleDetailsClick={handleDetailsClick}
-                                    handleCheckboxClick={handleCheckboxClick}
-                                    handleStatusClick={handleStatusClick}
-                                    setPendingTerminationDlgOpen={
-                                        setPendingTerminationDlgOpen
-                                    }
-                                    handleTimeLimitExtnClick={
-                                        handleTimeLimitExtnClick
-                                    }
-                                    handleSuspendClick={handleSuspendClick}
-                                    handleResumeClick={handleResumeClick}
-                                    setVICELogsDlgOpen={setVICELogsDlgOpen}
-                                    limitQueries={limitQueries}
+                    {loading && (
+                        <TableLoading
+                            numColumns={columns.length + 2}
+                            numRows={25}
+                            baseId={tableId}
+                        />
+                    )}
+                    {!loading && (
+                        <TableBody>
+                            {(!analyses || analyses.length === 0) && !error && (
+                                <EmptyTable
+                                    message={t("noAnalyses")}
+                                    numColumns={columns.length}
                                 />
-                            ))}
-                    </TableBody>
-                )}
-            </Table>
-        </TableContainer>
+                            )}
+                            {analyses &&
+                                analyses.length > 0 &&
+                                analyses.map((analysis, index) => (
+                                    <AnalysisRow
+                                        key={analysis.id}
+                                        baseId={tableId}
+                                        index={index}
+                                        analysis={analysis}
+                                        username={username}
+                                        parentId={parentId}
+                                        selected={selected}
+                                        actionPending={pendingIds.includes(
+                                            analysis.id
+                                        )}
+                                        handleClick={handleClick}
+                                        handleInteractiveUrlClick={
+                                            handleInteractiveUrlClick
+                                        }
+                                        handleTerminateSelected={
+                                            handleTerminateSelected
+                                        }
+                                        handleBatchIconClick={
+                                            handleBatchIconClick
+                                        }
+                                        handleDetailsClick={handleDetailsClick}
+                                        handleCheckboxClick={
+                                            handleCheckboxClick
+                                        }
+                                        handleStatusClick={handleStatusClick}
+                                        setPendingTerminationDlgOpen={
+                                            setPendingTerminationDlgOpen
+                                        }
+                                        handleTimeLimitExtnClick={
+                                            handleTimeLimitExtnClick
+                                        }
+                                        handleSuspendClick={handleSuspendClick}
+                                        handleResumeClick={handleResumeClick}
+                                        setVICELogsDlgOpen={setVICELogsDlgOpen}
+                                        limitQueries={limitQueries}
+                                    />
+                                ))}
+                        </TableBody>
+                    )}
+                </Table>
+            </TableContainer>
+        </>
     );
 }
 

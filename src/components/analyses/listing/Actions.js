@@ -93,6 +93,7 @@ export default function Actions(props) {
     const { t } = useTranslation("analyses");
     const {
         analysis,
+        actionPending = false,
         allowBatchDrillDown = true,
         allowCancel,
         allowResume,
@@ -127,11 +128,15 @@ export default function Actions(props) {
             {allowCancel && (
                 <IconButton
                     size="small"
+                    disabled={actionPending}
                     onClick={handleTerminateSelected}
                     id={buildID(baseId, ids.TERMINATE_BTN, ids.BUTTON)}
                     title={t("terminate")}
                 >
-                    <CancelIcon color="error" fontSize="small" />
+                    <CancelIcon
+                        color={actionPending ? "disabled" : "error"}
+                        fontSize="small"
+                    />
                 </IconButton>
             )}
             {isTerminatedAnalysis && (
@@ -202,6 +207,7 @@ export default function Actions(props) {
             )}
             {allowSuspend && (
                 <IconButton
+                    disabled={actionPending}
                     onClick={handleSuspendClick}
                     id={buildID(baseId, ids.ICONS.SUSPEND, ids.BUTTON)}
                     size="small"
@@ -213,6 +219,7 @@ export default function Actions(props) {
             )}
             {allowResume && (
                 <IconButton
+                    disabled={actionPending}
                     onClick={handleResumeClick}
                     id={buildID(baseId, ids.ICONS.RESUME, ids.BUTTON)}
                     size="small"
@@ -224,6 +231,7 @@ export default function Actions(props) {
             )}
             {allowTimeExtn && (
                 <IconButton
+                    disabled={actionPending}
                     onClick={handleTimeLimitExtnClick}
                     id={buildID(baseId, ids.ICONS.TIME_LIMIT)}
                     size="small"

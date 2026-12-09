@@ -15,6 +15,7 @@ const ids = {
     JOB_ID: "jobId",
     ANALYSES_VIEW: ".analysesView",
     LISTING_TABLE: "listingTable",
+    LOADING: "loading",
     HEADER: "header",
     GRID_VIEW_BTN: "gridViewBtn",
     TABLE_VIEW_BTN: "tableViewBtn",

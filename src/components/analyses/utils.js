@@ -67,6 +67,15 @@ const isInteractiveSuspended = (analysis) =>
     analysis.status === analysisStatus.SUSPENDED;
 
 /**
+ * Check if the analysis's URL can be opened. Opening a suspended analysis
+ * resumes it.
+ * @param {object} analysis
+ * @returns {boolean}
+ */
+const canOpenInteractive = (analysis) =>
+    isInteractive(analysis) || isInteractiveSuspended(analysis);
+
+/**
  * Check if the user can extend the time limit
  * @param {object} analysis
  * @param {string} currentUser
@@ -304,6 +313,7 @@ const updateRunningViceJobs = (runningViceJobs, analysis) => {
 };
 
 export {
+    canOpenInteractive,
     getAnalysisUser,
     hasInteractiveUrls,
     isInteractive,

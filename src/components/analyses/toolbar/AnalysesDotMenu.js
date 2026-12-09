@@ -20,8 +20,8 @@ import {
     allowAnalysisResume,
     allowAnalysisSuspend,
     allowAnalysisTimeExtn,
+    canOpenInteractive,
     isBatchAnalysis,
-    isInteractive,
     isInteractiveRunning,
     isInteractiveSuspended,
     useGotoOutputFolderLink,
@@ -400,7 +400,7 @@ function AnalysesDotMenu({
         if (isSingleSelection) {
             allowEdit = allowAnalysisEdit(analysis, username, config);
             isBatch = isBatchAnalysis(analysis);
-            isVICE = isInteractive(analysis);
+            isVICE = canOpenInteractive(analysis);
             allowTimeExtn =
                 timeLimit && allowAnalysisTimeExtn(analysis, username, config);
             allowSuspend = allowAnalysisSuspend(analysis, username, config);

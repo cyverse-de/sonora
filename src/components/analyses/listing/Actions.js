@@ -13,6 +13,7 @@ import ids from "../ids";
 import buildID from "components/utils/DebugIDUtil";
 
 import {
+    canOpenInteractive,
     isBatchAnalysis,
     isInteractive,
     isInteractiveSuspended,
@@ -186,7 +187,7 @@ export default function Actions(props) {
                     <RelaunchButton baseId={baseId} />
                 </Link>
             )}
-            {isVICE && (
+            {canOpenInteractive(analysis) && (
                 <IconButton
                     onClick={() =>
                         handleInteractiveUrlClick(interactiveUrls[0])

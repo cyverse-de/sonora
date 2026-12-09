@@ -46,9 +46,9 @@ import {
     allowAnalysisResume,
     allowAnalysisSuspend,
     allowAnalysisTimeExtn,
+    canOpenInteractive,
     getAnalysisUser,
     isBatchAnalysis,
-    isInteractive,
     isTerminated,
 } from "components/analyses/utils";
 
@@ -133,7 +133,7 @@ export default function AnalysisSubmissionLanding(props) {
 
     const username = getAnalysisUser(analysis, config);
     const isBatch = isBatchAnalysis(analysis);
-    const isVICE = isInteractive(analysis);
+    const isVICE = canOpenInteractive(analysis);
     const allowTimeExtn =
         timeLimit && allowAnalysisTimeExtn(analysis, username, config);
     const allowSuspend = allowAnalysisSuspend(

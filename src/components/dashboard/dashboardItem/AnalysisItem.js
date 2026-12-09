@@ -20,7 +20,10 @@ import { getFolderPage } from "../../data/utils";
 
 import NavConstants from "../../../common/NavigationConstants";
 import { isTerminated } from "components/analyses/utils";
-import { isInteractive, openInteractiveUrl } from "components/analyses/utils";
+import {
+    canOpenInteractive,
+    openInteractiveUrl,
+} from "components/analyses/utils";
 
 class AnalysisItem extends ItemBase {
     constructor({ section, content, height, width, config }) {
@@ -45,7 +48,7 @@ class AnalysisItem extends ItemBase {
         } = props;
         const item = new AnalysisItem(props);
         const isTerminatedAnalysis = isTerminated(analysis);
-        const isVICE = isInteractive(analysis);
+        const isVICE = canOpenInteractive(analysis);
         const interactiveUrls = analysis?.interactive_urls;
         return item.addActions([
             <ItemAction

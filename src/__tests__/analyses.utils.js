@@ -5,6 +5,7 @@ import {
     allowAnalysisResume,
     allowAnalysisSuspend,
     allowAnalysisTimeExtn,
+    canOpenInteractive,
     hasInteractiveUrls,
     isInteractive,
     updateRunningViceJobs,
@@ -56,7 +57,18 @@ describe("suspended analysis permissions", () => {
         }
     );
 
-    test("a suspended VICE analysis can't be opened but is still saved on termination", () => {
+    test.each`
+        desc                           | analysis           | open
+        ${"a running VICE analysis"}   | ${vice(RUNNING)}   | ${true}
+        ${"a submitted VICE analysis"} | ${vice(SUBMITTED)} | ${true}
+        ${"a suspended VICE analysis"} | ${vice(SUSPENDED)} | ${true}
+        ${"a completed VICE analysis"} | ${vice(COMPLETED)} | ${false}
+        ${"a running batch analysis"}  | ${batch(RUNNING)}  | ${false}
+    `("$desc can be opened: $open", ({ analysis, open }) => {
+        expect(canOpenInteractive(analysis)).toBe(open);
+    });
+
+    test("a suspended VICE analysis isn't treated as running but is still saved on termination", () => {
         const analysis = vice(SUSPENDED);
         expect(isInteractive(analysis)).toBe(false);
         expect(hasInteractiveUrls(analysis)).toBe(true);

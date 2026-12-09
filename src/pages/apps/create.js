@@ -5,7 +5,6 @@
  */
 import React from "react";
 
-import { i18n } from "i18n";
 import { commonServerSideProps } from "common/getServerSideProps";
 
 import AppEditor from "components/apps/editor";
@@ -38,21 +37,22 @@ export default function AppCreate() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("apps:createApp");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "app_editor",
-                "app_editor_help",
-                "app_param_types",
-                "data",
-                "launch",
-                "tools",
-                "upload",
-                "urlImport",
-            ])),
+            ...(await commonServerSideProps(
+                locale,
+                [
+                    "app_editor",
+                    "app_editor_help",
+                    "app_param_types",
+                    "data",
+                    "launch",
+                    "tools",
+                    "upload",
+                    "urlImport",
+                ],
+                (t) => t("apps:createApp")
+            )),
         },
     };
 }

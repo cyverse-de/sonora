@@ -7,7 +7,6 @@
 import React from "react";
 
 import { useRouter } from "next/router";
-import { i18n } from "i18n";
 import { commonServerSideProps } from "common/getServerSideProps";
 
 import CollectionForm from "components/collections/form";
@@ -36,16 +35,13 @@ export async function getServerSideProps(context) {
         params: { collectionName },
     } = context;
 
-    const title = i18n.t("collections:pageTitle", {
-        name: collectionName,
-    });
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "collections",
-            ])),
+            ...(await commonServerSideProps(locale, ["collections"], (t) =>
+                t("collections:pageTitle", {
+                    name: collectionName,
+                })
+            )),
         },
     };
 }

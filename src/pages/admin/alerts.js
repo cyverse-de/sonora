@@ -2,7 +2,6 @@ import React, { useState } from "react";
 
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
 import { useUserProfile } from "contexts/userProfile";
 import NotAuthorized from "components/error/NotAuthorized";
 
@@ -18,12 +17,11 @@ export default function AlertsAdminPage() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("common:alerts");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["alerts-admin"])),
+            ...(await commonServerSideProps(locale, ["alerts-admin"], (t) =>
+                t("common:alerts")
+            )),
         },
     };
 }

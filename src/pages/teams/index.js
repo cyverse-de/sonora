@@ -9,8 +9,6 @@ import React from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
-
 import NavigationConstants from "common/NavigationConstants";
 import TeamsView from "components/teams";
 import { getTeamLinkRefs } from "components/teams/util";
@@ -37,12 +35,11 @@ export default function Teams() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("teams");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["teams"])),
+            ...(await commonServerSideProps(locale, ["teams"], (t) =>
+                t("teams")
+            )),
         },
     };
 }

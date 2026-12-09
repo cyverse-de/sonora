@@ -2,7 +2,6 @@ import React from "react";
 
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
 import ReferenceGenomes from "../../components/apps/admin/referenceGenomes/ReferenceGenomes";
 import { useUserProfile } from "contexts/userProfile";
 import NotAuthorized from "components/error/NotAuthorized";
@@ -17,14 +16,11 @@ export default function RefGenome() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("referenceGenomes:referenceGenomes");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "referenceGenomes",
-            ])),
+            ...(await commonServerSideProps(locale, ["referenceGenomes"], (t) =>
+                t("referenceGenomes:referenceGenomes")
+            )),
         },
     };
 }

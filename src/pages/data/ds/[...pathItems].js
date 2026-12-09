@@ -9,7 +9,6 @@ import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 import { useQuery } from "@tanstack/react-query";
 
-import { i18n } from "i18n";
 import constants from "../../../constants";
 import { NavigationParams } from "common/NavigationConstants";
 
@@ -197,19 +196,20 @@ export async function getServerSideProps(context) {
     const path =
         pathItems.length <= 3 ? "/" + pathItems.join("/") : pathItems.at(-1);
 
-    const title = i18n.t("data:pageTitle", { path });
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "data",
-                "localcontexts",
-                "metadata",
-                "preferences",
-                "upload",
-                "urlImport",
-            ])),
+            ...(await commonServerSideProps(
+                locale,
+                [
+                    "data",
+                    "localcontexts",
+                    "metadata",
+                    "preferences",
+                    "upload",
+                    "urlImport",
+                ],
+                (t) => t("data:pageTitle", { path })
+            )),
         },
     };
 }

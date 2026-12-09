@@ -9,7 +9,6 @@ import React from "react";
 import { useRouter } from "next/router";
 import { useQuery } from "@tanstack/react-query";
 
-import { i18n } from "i18n";
 import { commonServerSideProps } from "common/getServerSideProps";
 
 import AppEditor from "components/apps/editor";
@@ -107,22 +106,23 @@ export default function AppEdit() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("apps:editApp");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "app_editor",
-                "app_editor_help",
-                "app_param_types",
-                "data",
-                "launch",
-                "tools",
-                "upload",
-                "urlImport",
-                "workflows",
-            ])),
+            ...(await commonServerSideProps(
+                locale,
+                [
+                    "app_editor",
+                    "app_editor_help",
+                    "app_param_types",
+                    "data",
+                    "launch",
+                    "tools",
+                    "upload",
+                    "urlImport",
+                    "workflows",
+                ],
+                (t) => t("apps:editApp")
+            )),
         },
     };
 }

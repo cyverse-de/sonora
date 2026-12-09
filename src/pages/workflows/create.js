@@ -7,8 +7,6 @@ import React from "react";
 
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
-
 import WorkflowEditor from "components/apps/workflows/Editor";
 import NewWorkflowDefaults from "components/apps/workflows/NewWorkflowDefaults";
 import ids from "components/apps/workflows/ids";
@@ -39,15 +37,13 @@ export default function AppCreate() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("apps:createWorkflow");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "launch",
-                "workflows",
-            ])),
+            ...(await commonServerSideProps(
+                locale,
+                ["launch", "workflows"],
+                (t) => t("apps:createWorkflow")
+            )),
         },
     };
 }

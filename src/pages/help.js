@@ -10,7 +10,6 @@ import React from "react";
 
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
 import HelpTopics from "components/help/HelpTopics";
 
 export default function Help() {
@@ -18,12 +17,11 @@ export default function Help() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("help");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["help", "intro"])),
+            ...(await commonServerSideProps(locale, ["help", "intro"], (t) =>
+                t("help")
+            )),
         },
     };
 }

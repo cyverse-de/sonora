@@ -1,7 +1,6 @@
 import React from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
-import { i18n } from "i18n";
 import GlobalSearchField from "components/search/GlobalSearchField";
 import DetailedSearchResults from "components/search/detailed/DetailedSearchResults";
 import SEARCH_RESULTS_TABS from "components/search/detailed/tabs";
@@ -64,19 +63,20 @@ export async function getServerSideProps(context) {
         query: { searchTerm },
     } = context;
 
-    let title = i18n.t("search");
-    if (searchTerm) {
-        title = i18n.t("search:pageTitle", { searchTerm });
-    }
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "data",
-                "teams",
-                // "search" already included by commonServerSideProps
-            ])),
+            ...(await commonServerSideProps(
+                locale,
+                [
+                    "data",
+                    "teams",
+                    // "search" already included by commonServerSideProps
+                ],
+                (t) =>
+                    searchTerm
+                        ? t("search:pageTitle", { searchTerm })
+                        : t("search")
+            )),
         },
     };
 }

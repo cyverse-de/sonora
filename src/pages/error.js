@@ -10,7 +10,6 @@ import React from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
 import ErrorHandler from "components/error/ErrorHandler";
 
 export default function Error() {
@@ -21,12 +20,11 @@ export default function Error() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("util:error");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale)),
+            ...(await commonServerSideProps(locale, [], (t) =>
+                t("util:error")
+            )),
         },
     };
 }

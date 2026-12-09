@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { useUserProfile } from "contexts/userProfile";
 import NotAuthorized from "components/error/NotAuthorized";
 
-import { i18n, useTranslation } from "i18n";
+import { useTranslation } from "i18n";
 
 import { commonServerSideProps } from "common/getServerSideProps";
 
@@ -238,12 +238,11 @@ export default function VICEAdminPage() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("vice-admin:viceAdmin");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["vice-admin"])),
+            ...(await commonServerSideProps(locale, ["vice-admin"], (t) =>
+                t("vice-admin:viceAdmin")
+            )),
         },
     };
 }

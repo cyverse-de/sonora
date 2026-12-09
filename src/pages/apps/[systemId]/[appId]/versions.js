@@ -8,7 +8,6 @@ import React from "react";
 import { useRouter } from "next/router";
 import { useQuery } from "@tanstack/react-query";
 
-import { i18n } from "i18n";
 import { commonServerSideProps } from "common/getServerSideProps";
 
 import ids from "components/apps/editor/ids";
@@ -44,14 +43,11 @@ export default function VersionsOrderEdit() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("app_editor:orderAppVersions");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "app_editor",
-            ])),
+            ...(await commonServerSideProps(locale, ["app_editor"], (t) =>
+                t("app_editor:orderAppVersions")
+            )),
         },
     };
 }

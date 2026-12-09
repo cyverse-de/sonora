@@ -8,7 +8,6 @@ import React from "react";
 import CollectionsView from "components/collections";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
-import { i18n } from "i18n";
 import NavigationConstants from "../../common/NavigationConstants";
 
 export default function Collections() {
@@ -37,12 +36,11 @@ export default function Collections() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("collections:featureName_plural");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["collections"])),
+            ...(await commonServerSideProps(locale, ["collections"], (t) =>
+                t("collections:featureName_plural")
+            )),
         },
     };
 }

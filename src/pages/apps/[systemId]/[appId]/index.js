@@ -7,7 +7,7 @@
 import React, { useCallback } from "react";
 
 import { useRouter } from "next/router";
-import { i18n, useTranslation } from "i18n";
+import { useTranslation } from "i18n";
 import { commonServerSideProps } from "common/getServerSideProps";
 
 import { getLocalStorage } from "components/utils/localStorage";
@@ -75,15 +75,16 @@ export default function App() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("apps");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "collections",
-                // "apps" already included by commonServerSideProps
-            ])),
+            ...(await commonServerSideProps(
+                locale,
+                [
+                    "collections",
+                    // "apps" already included by commonServerSideProps
+                ],
+                (t) => t("apps")
+            )),
         },
     };
 }

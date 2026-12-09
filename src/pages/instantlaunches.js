@@ -7,7 +7,6 @@ import React from "react";
 
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
 import Listing from "components/instantlaunches/listing";
 
 export default function InstantLaunches() {
@@ -15,13 +14,12 @@ export default function InstantLaunches() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("instantLaunches");
-
     return {
         props: {
-            title,
             // "instantlaunches" already included by commonServerSideProps
-            ...(await commonServerSideProps(locale)),
+            ...(await commonServerSideProps(locale, [], (t) =>
+                t("instantLaunches")
+            )),
         },
     };
 }

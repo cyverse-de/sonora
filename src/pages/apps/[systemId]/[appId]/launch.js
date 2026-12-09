@@ -9,7 +9,6 @@ import React from "react";
 import { useRouter } from "next/router";
 import { useQuery } from "@tanstack/react-query";
 
-import { i18n } from "i18n";
 import { commonServerSideProps } from "common/getServerSideProps";
 
 import {
@@ -88,18 +87,19 @@ function Launch({ showErrorAnnouncer }) {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("launch:launchAnalysis");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "data",
-                "upload",
-                "preferences",
-                "urlImport",
-                // "apps" and "launch" already included by commonServerSideProps
-            ])),
+            ...(await commonServerSideProps(
+                locale,
+                [
+                    "data",
+                    "upload",
+                    "preferences",
+                    "urlImport",
+                    // "apps" and "launch" already included by commonServerSideProps
+                ],
+                (t) => t("launch:launchAnalysis")
+            )),
         },
     };
 }

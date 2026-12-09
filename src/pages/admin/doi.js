@@ -9,7 +9,6 @@
 import React, { useCallback } from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
-import { i18n } from "i18n";
 import Listing from "components/doi/Listing";
 import NotAuthorized from "components/error/NotAuthorized";
 import { useUserProfile } from "contexts/userProfile";
@@ -73,12 +72,11 @@ export default function Doi() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("doiRequests");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["doi", "data"])),
+            ...(await commonServerSideProps(locale, ["doi", "data"], (t) =>
+                t("doiRequests")
+            )),
         },
     };
 }

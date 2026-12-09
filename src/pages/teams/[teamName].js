@@ -9,8 +9,6 @@ import React from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
-
 import NavigationConstants from "common/NavigationConstants";
 import TeamForm from "components/teams/form";
 
@@ -37,12 +35,11 @@ export async function getServerSideProps(context) {
         params: { teamName },
     } = context;
 
-    const title = i18n.t("teams:pageTitle", { name: teamName });
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["teams"])),
+            ...(await commonServerSideProps(locale, ["teams"], (t) =>
+                t("teams:pageTitle", { name: teamName })
+            )),
         },
     };
 }

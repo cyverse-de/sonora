@@ -11,7 +11,7 @@ import React, { useCallback } from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n, useTranslation } from "i18n";
+import { useTranslation } from "i18n";
 
 import constants from "../../constants";
 import { getLocalStorage } from "components/utils/localStorage";
@@ -139,12 +139,11 @@ export default function Tools() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("tools:toolsAdmin");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["tools"])),
+            ...(await commonServerSideProps(locale, ["tools"], (t) =>
+                t("tools:toolsAdmin")
+            )),
         },
     };
 }

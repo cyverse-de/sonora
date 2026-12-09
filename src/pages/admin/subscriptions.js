@@ -11,7 +11,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n, useTranslation } from "i18n";
+import { useTranslation } from "i18n";
 
 import Listing from "components/subscriptions/listing/Listing";
 import AddOnsListing from "components/subscriptions/addons/listing/Listing";
@@ -147,17 +147,13 @@ export async function getServerSideProps(context) {
         query: { searchTerm },
     } = context;
 
-    let title = i18n.t("subscriptions");
-    if (searchTerm) {
-        title = i18n.t("subscriptions:pageTitle", { searchTerm });
-    }
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, [
-                "subscriptions",
-            ])),
+            ...(await commonServerSideProps(locale, ["subscriptions"], (t) =>
+                searchTerm
+                    ? t("subscriptions:pageTitle", { searchTerm })
+                    : t("subscriptions")
+            )),
         },
     };
 }

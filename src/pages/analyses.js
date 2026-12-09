@@ -10,7 +10,7 @@ import React, { useCallback } from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n, useTranslation } from "i18n";
+import { useTranslation } from "i18n";
 
 import constants from "../constants";
 
@@ -86,13 +86,12 @@ export default function Analyses() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("analyses");
-
     return {
         props: {
-            title,
             // "analyses" already included by commonServerSideProps
-            ...(await commonServerSideProps(locale, ["data"])),
+            ...(await commonServerSideProps(locale, ["data"], (t) =>
+                t("analyses")
+            )),
         },
     };
 }

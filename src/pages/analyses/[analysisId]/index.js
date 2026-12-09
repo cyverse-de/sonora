@@ -9,7 +9,6 @@ import React from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
 import AnalysisSubmissionLanding from "components/analyses/landing/AnalysisSubmissionLanding";
 
 /**
@@ -32,13 +31,12 @@ export default function Analysis() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("analyses:analysis");
-
     return {
         props: {
-            title,
             // "analyses" already included by commonServerSideProps
-            ...(await commonServerSideProps(locale, ["dashboard"])),
+            ...(await commonServerSideProps(locale, ["dashboard"], (t) =>
+                t("analyses:analysis")
+            )),
         },
     };
 }

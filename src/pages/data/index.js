@@ -7,8 +7,6 @@ import React, { Fragment, useEffect } from "react";
 import { useRouter } from "next/router";
 import { commonServerSideProps } from "common/getServerSideProps";
 
-import { i18n } from "i18n";
-
 import constants from "../../constants";
 import {
     getEncodedPath,
@@ -51,12 +49,11 @@ export default function Data() {
 }
 
 export async function getServerSideProps({ locale }) {
-    const title = i18n.t("data");
-
     return {
         props: {
-            title,
-            ...(await commonServerSideProps(locale, ["data"])),
+            ...(await commonServerSideProps(locale, ["data"], (t) =>
+                t("data")
+            )),
         },
     };
 }

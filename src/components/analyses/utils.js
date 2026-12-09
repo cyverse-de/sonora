@@ -312,10 +312,20 @@ const updateRunningViceJobs = (runningViceJobs, analysis) => {
         : others;
 };
 
+/**
+ * Check if an analysis notification's payload is a whole analysis, as status
+ * changes send. Other analysis notifications, such as time limit warnings,
+ * only identify the analysis.
+ * @param {object} payload - The notification payload.
+ * @returns {boolean}
+ */
+const isAnalysisPayload = (payload) => !!(payload?.id && payload?.status);
+
 export {
     canOpenInteractive,
     getAnalysisUser,
     hasInteractiveUrls,
+    isAnalysisPayload,
     isInteractive,
     isInteractiveRunning,
     isInteractiveSuspended,

@@ -38,7 +38,7 @@ import {
     submitAnalysisSupportRequest,
 } from "serviceFacades/support";
 
-import { canShare, openInteractiveUrl } from "../utils";
+import { canShare, isAnalysisPayload, openInteractiveUrl } from "../utils";
 import globalConstants from "../../../constants";
 import ConfirmationDialog from "../../utils/ConfirmationDialog";
 import DEPagination from "../../utils/DEPagination";
@@ -401,6 +401,7 @@ function Listing(props) {
                 if (
                     category?.toLowerCase() ===
                         NotificationCategory.ANALYSIS.toLowerCase() &&
+                    isAnalysisPayload(message.payload) &&
                     data
                 ) {
                     const analysisStatus = message.payload.status;

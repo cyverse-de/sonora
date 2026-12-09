@@ -7,6 +7,7 @@ import {
     allowAnalysisTimeExtn,
     canOpenInteractive,
     hasInteractiveUrls,
+    isAnalysisPayload,
     isInteractive,
     updateRunningViceJobs,
 } from "components/analyses/utils";
@@ -123,4 +124,16 @@ describe("suspendResumeErrorKey", () => {
             expect(suspendResumeErrorKey(action, err)).toBe(expected);
         }
     );
+});
+
+describe("isAnalysisPayload", () => {
+    test.each`
+        desc                                  | payload                                                                     | expected
+        ${"a status change"}                  | ${{ id: "a1", name: "jupyter", status: "Running" }}                         | ${true}
+        ${"a time limit warning"}             | ${{ analysisid: "a1", analysisname: "jupyter", analysisstatus: "Running" }} | ${false}
+        ${"a payload without a status"}       | ${{ id: "a1" }}                                                             | ${false}
+        ${"a notification without a payload"} | ${undefined}                                                                | ${false}
+    `("$desc: $expected", ({ payload, expected }) => {
+        expect(isAnalysisPayload(payload)).toBe(expected);
+    });
 });

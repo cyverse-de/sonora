@@ -65,6 +65,11 @@ class EnhancedTableHead extends React.Component {
                                 align={align}
                                 padding={column.padding || padding || "normal"}
                                 sortDirection={orderBy === key ? order : false}
+                                style={
+                                    column.width
+                                        ? { width: column.width }
+                                        : undefined
+                                }
                             >
                                 {column.enableSorting ? (
                                     <Tooltip
@@ -117,6 +122,7 @@ EnhancedTableHead.propTypes = {
             enableSorting: PropTypes.bool,
             key: PropTypes.string,
             align: PropTypes.string,
+            width: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
         })
     ),
     padding: PropTypes.string,

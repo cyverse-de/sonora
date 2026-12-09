@@ -47,6 +47,7 @@ import {
     TableCell,
     TableContainer,
     Typography,
+    tableCellClasses,
     useMediaQuery,
     useTheme,
 } from "@mui/material";
@@ -293,6 +294,7 @@ const columnData = (t) => {
             numeric: false,
             enableSorting: true,
             key: fields.STATUS.key,
+            width: 120,
         },
         {
             id: ids.START_DATE,
@@ -300,6 +302,7 @@ const columnData = (t) => {
             numeric: false,
             enableSorting: true,
             key: fields.START_DATE.key,
+            width: 170,
         },
         {
             id: ids.DURATION,
@@ -307,6 +310,7 @@ const columnData = (t) => {
             numeric: false,
             enableSorting: false,
             key: fields.DURATION.key,
+            width: 200,
         },
         {
             id: ids.ACTIONS,
@@ -314,6 +318,8 @@ const columnData = (t) => {
             numeric: false,
             enableSorting: false,
             key: fields.ACTIONS.key,
+            // Fits the most buttons a row shows: six, for a running VICE analysis.
+            width: 220,
         },
     ];
 };
@@ -379,6 +385,19 @@ function TableView(props) {
                 <Table
                     id={tableId}
                     stickyHeader={true}
+                    // Column widths come from the header, so a row gaining or
+                    // losing buttons doesn't resize the columns. Fixed layout
+                    // doesn't grow the checkbox cells to fit their checkbox.
+                    sx={
+                        isSmall
+                            ? undefined
+                            : {
+                                  tableLayout: "fixed",
+                                  [`& .${tableCellClasses.paddingCheckbox}`]: {
+                                      width: 52,
+                                  },
+                              }
+                    }
                     size="small"
                     aria-label={t("ariaTableListing")}
                 >

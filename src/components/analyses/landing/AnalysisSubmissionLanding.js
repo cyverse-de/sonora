@@ -366,15 +366,16 @@ export default function AnalysisSubmissionLanding(props) {
             >
                 {view === BATCH_DRILL_DOWN && <BackButton />}
                 {/* The buttons sit at the right edge, so the status text's
-                    width doesn't move them. */}
+                    width doesn't move them, and line up with the status line
+                    in the middle of the three lines beside them. */}
                 <Grid
                     container
                     spacing={1}
                     justifyContent="space-between"
-                    alignItems="flex-start"
+                    alignItems="center"
                 >
                     <Grid>
-                        <Grid container spacing={1}>
+                        <Grid container spacing={1} alignItems="center">
                             <Grid>
                                 <AnalysisStatusIcon status={analysis?.status} />
                             </Grid>

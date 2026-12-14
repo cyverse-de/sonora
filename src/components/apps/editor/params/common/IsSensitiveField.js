@@ -18,7 +18,7 @@ import ids from "../../ids";
 
 import buildID from "components/utils/DebugIDUtil";
 import FormCheckbox from "components/forms/FormCheckbox";
-import ToolTypes from "components/models/ToolTypes";
+import { isInteractiveToolType } from "components/models/ToolTypes";
 
 export default function IsSensitiveField(props) {
     const { baseId, fieldName, ...custom } = props;
@@ -30,9 +30,7 @@ export default function IsSensitiveField(props) {
             {({ field, form }) => {
                 const toolType = getIn(form.values, "tools.0.type");
                 const unsupported =
-                    field.value &&
-                    toolType &&
-                    toolType !== ToolTypes.INTERACTIVE;
+                    field.value && toolType && !isInteractiveToolType(toolType);
 
                 return (
                     <FormCheckbox

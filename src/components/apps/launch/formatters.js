@@ -4,7 +4,7 @@
  * @author psarando
  */
 import AppParamTypes from "components/models/AppParamTypes";
-import TOOL_TYPES from "components/models/ToolTypes";
+import { isInteractiveToolType } from "components/models/ToolTypes";
 import { formatDuration as formatDurationStr } from "date-fns";
 
 import constants from "../../../constants";
@@ -151,7 +151,7 @@ const initAppLaunchValues = (
 ) => {
     // Find the default resource preset if available.
     const defaultPreset = resourcePresets?.find((p) => p.is_default);
-    const isVICE = overall_job_type === TOOL_TYPES.INTERACTIVE;
+    const isVICE = isInteractiveToolType(overall_job_type);
 
     /**
      * Compute a preset's effective (clamped) values for a given step.

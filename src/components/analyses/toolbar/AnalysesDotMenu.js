@@ -22,6 +22,7 @@ import {
     allowAnalysisTimeExtn,
     canOpenInteractive,
     isBatchAnalysis,
+    isInteractive,
     isInteractiveRunning,
     isInteractiveSuspended,
     useGotoOutputFolderLink,
@@ -85,6 +86,7 @@ function DotMenuItems(props) {
         isBatch,
         isVICE,
         allowTimeExtn,
+        allowViewLogs,
         actionPending,
         allowSuspend,
         allowResume,
@@ -289,22 +291,22 @@ function DotMenuItems(props) {
                 <ListItemText primary={t("resume")} />
             </MenuItem>
         ),
-        allowTimeExtn && [
-            !actionPending && (
-                <MenuItem
-                    key={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
-                    id={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
-                    onClick={() => {
-                        onClose();
-                        handleTimeLimitExtnClick(timeLimit, pausedRemaining);
-                    }}
-                >
-                    <ListItemIcon>
-                        <HourGlassIcon fontSize="small" />
-                    </ListItemIcon>
-                    <ListItemText primary={t("extendTime")} />
-                </MenuItem>
-            ),
+        allowTimeExtn && !actionPending && (
+            <MenuItem
+                key={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
+                id={buildID(baseId, ids.MENUITEM_EXTEND_TIME_LIMIT)}
+                onClick={() => {
+                    onClose();
+                    handleTimeLimitExtnClick(timeLimit, pausedRemaining);
+                }}
+            >
+                <ListItemIcon>
+                    <HourGlassIcon fontSize="small" />
+                </ListItemIcon>
+                <ListItemText primary={t("extendTime")} />
+            </MenuItem>
+        ),
+        allowViewLogs && (
             <MenuItem
                 id={buildID(baseId, ids.MENUITEM_VIEW_LOGS)}
                 key={buildID(baseId, ids.MENUITEM_VIEW_LOGS)}
@@ -317,8 +319,8 @@ function DotMenuItems(props) {
                     <LogsIcon fontSize="small" />
                 </ListItemIcon>
                 <ListItemText primary={t("viewLogs")} />
-            </MenuItem>,
-        ],
+            </MenuItem>
+        ),
         allowDelete && (
             <MenuItem
                 key={buildID(baseId, ids.MENUITEM_DELETE)}
@@ -393,6 +395,7 @@ function AnalysesDotMenu({
     let isBatch = false,
         isVICE = false,
         allowTimeExtn = false,
+        allowViewLogs = false,
         allowSuspend = false,
         allowResume = false,
         allowCancel = false,
@@ -407,6 +410,8 @@ function AnalysesDotMenu({
             isVICE = canOpenInteractive(analysis);
             allowTimeExtn =
                 timeLimit && allowAnalysisTimeExtn(analysis, username, config);
+            // Only an analysis with a running pod has logs to show.
+            allowViewLogs = isInteractive(analysis);
             allowSuspend = allowAnalysisSuspend(analysis, username, config);
             allowResume = allowAnalysisResume(analysis, username, config);
         }
@@ -457,6 +462,7 @@ function AnalysesDotMenu({
                     isBatch={isBatch}
                     isVICE={isVICE}
                     allowTimeExtn={allowTimeExtn}
+                    allowViewLogs={allowViewLogs}
                     actionPending={actionPending}
                     allowSuspend={allowSuspend}
                     allowResume={allowResume}
@@ -470,7 +476,11 @@ function AnalysesDotMenu({
                     setSharingDlgOpen={setSharingDlgOpen}
                     setVICELogsDlgOpen={setVICELogsDlgOpen}
                     timeLimit={timeLimit}
-                    pausedRemaining={pausedRemaining}
+                    pausedRemaining={
+                        isInteractiveSuspended(analysis)
+                            ? pausedRemaining
+                            : null
+                    }
                 />
             )}
         />

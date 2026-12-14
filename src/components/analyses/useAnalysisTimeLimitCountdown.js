@@ -122,11 +122,14 @@ function useAnalysisTimeLimitCountdown(analysis, showErrorAnnouncer) {
         return () => clearInterval(interval);
     }, [analysis, runningVICE, suspendedVICE, timeLimit, pausedRemaining]);
 
+    // A fetch from while the analysis was suspended can outlive its resume.
+    const timeLimitPaused = suspendedVICE && pausedRemaining !== null;
+
     return {
         timeLimit,
         timeLimitCountdown,
-        timeLimitPaused: suspendedVICE && pausedRemaining !== null,
-        pausedRemaining,
+        timeLimitPaused,
+        pausedRemaining: timeLimitPaused ? pausedRemaining : null,
     };
 }
 

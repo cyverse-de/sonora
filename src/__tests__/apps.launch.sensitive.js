@@ -161,6 +161,9 @@ describe("sensitive parameters are only launchable in VICE apps", () => {
         expect(sensitiveParamsUnsupported("interactive", sensitiveGroups)).toBe(
             false
         );
+        expect(sensitiveParamsUnsupported("agent", sensitiveGroups)).toBe(
+            false
+        );
         expect(sensitiveParamsUnsupported("executable", sensitiveGroups)).toBe(
             true
         );

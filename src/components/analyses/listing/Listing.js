@@ -4,9 +4,14 @@
  * A component intended to be the parent to the analyses table view and thumbnail/tile view
  *
  */
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
-import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
+import {
+    hashQueryKey,
+    useQueryClient,
+    useMutation,
+    useQuery,
+} from "@tanstack/react-query";
 
 import { useTranslation } from "i18n";
 
@@ -53,6 +58,7 @@ import ShareWithSupportDialog from "../ShareWithSupportDialog";
 import TableView from "./TableView";
 import TerminateAnalysisDialog from "../TerminateAnalysisDialog";
 import useSuspendResume from "../useSuspendResume";
+import usePendingIds from "../usePendingIds";
 import {
     durationToCountdown,
     timeLimitExtendedMessage,
@@ -109,6 +115,7 @@ function Listing(props) {
     const [selected, setSelected] = useState([]);
     const [lastSelectIndex, setLastSelectIndex] = useState(-1);
     const [data, setData] = useState(null);
+    const [dataKey, setDataKey] = useState(null);
     const [parentAnalysis, setParentAnalyses] = useState(null);
 
     const [config] = useConfig();
@@ -156,14 +163,19 @@ function Listing(props) {
         onSuccess: (resp) => {
             trackIntercomEvent(IntercomEvents.VIEWED_ANALYSES, analysesKey[1]);
             setData(resp);
+            setDataKey(hashQueryKey(analysesKey));
         },
     });
 
-    const {
-        mutate: deleteAnalysesMutation,
-        isLoading: deleteLoading,
-        variables: deleteTargets,
-    } = useMutation(deleteAnalyses, {
+    const pending = usePendingIds();
+    const trackPending = (getIds) => ({
+        onMutate: (variables) => pending.add(getIds(variables)),
+        onSettled: (_resp, _error, variables) =>
+            pending.release(getIds(variables)),
+    });
+
+    const { mutate: deleteAnalysesMutation } = useMutation(deleteAnalyses, {
+        ...trackPending((ids) => ids),
         onSuccess: () => {
             setSelected([]);
             queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]);
@@ -173,11 +185,8 @@ function Listing(props) {
         },
     });
 
-    const {
-        mutate: relaunchAnalysesMutation,
-        isLoading: relaunchLoading,
-        variables: relaunchTargets,
-    } = useMutation(relaunchAnalyses, {
+    const { mutate: relaunchAnalysesMutation } = useMutation(relaunchAnalyses, {
+        ...trackPending((ids) => ids),
         onSuccess: () =>
             queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]),
         onError: (error) => {
@@ -227,11 +236,8 @@ function Listing(props) {
         },
     });
 
-    const {
-        mutate: analysesCancelMutation,
-        isLoading: cancelLoading,
-        variables: cancelTargets,
-    } = useMutation(cancelAnalyses, {
+    const { mutate: analysesCancelMutation } = useMutation(cancelAnalyses, {
+        ...trackPending(({ ids }) => ids),
         onSuccess: (analyses, { job_status }) => {
             trackIntercomEvent(IntercomEvents.ANALYSIS_CANCELLED, analyses);
             announce({
@@ -284,30 +290,30 @@ function Listing(props) {
             },
         });
 
-    const {
-        mutate: doTimeLimitExtension,
-        isLoading: extensionLoading,
-        variables: extensionTarget,
-    } = useMutation(extendVICEAnalysisTimeLimit, {
-        onSuccess: (resp) => {
-            setConfirmExtendTimeLimitDlgOpen(false);
-            const newTimeLimit = resp?.time_limit * 1000;
-            setTimeLimit(newTimeLimit || null);
-            //convert the response from seconds to milliseconds
-            announce({
-                text: timeLimitExtendedMessage(
-                    t,
-                    resp,
-                    getSelectedAnalyses()[0]?.name
-                ),
-                variant: SUCCESS,
-            });
-            queryClient.invalidateQueries([VICE_TIME_LIMIT_QUERY_KEY]);
-        },
-        onError: (error) => {
-            showErrorAnnouncer(t("analysesRelaunchError"), error);
-        },
-    });
+    const { mutate: doTimeLimitExtension } = useMutation(
+        extendVICEAnalysisTimeLimit,
+        {
+            ...trackPending(({ id }) => [id]),
+            onSuccess: (resp) => {
+                setConfirmExtendTimeLimitDlgOpen(false);
+                const newTimeLimit = resp?.time_limit * 1000;
+                setTimeLimit(newTimeLimit || null);
+                //convert the response from seconds to milliseconds
+                announce({
+                    text: timeLimitExtendedMessage(
+                        t,
+                        resp,
+                        getSelectedAnalyses()[0]?.name
+                    ),
+                    variant: SUCCESS,
+                });
+                queryClient.invalidateQueries([VICE_TIME_LIMIT_QUERY_KEY]);
+            },
+            onError: (error) => {
+                showErrorAnnouncer(t("analysesRelaunchError"), error);
+            },
+        }
+    );
 
     const {
         suspend,
@@ -393,6 +399,7 @@ function Listing(props) {
         typeFilter,
     ]);
 
+    const refetchedFor = useRef(null);
     const updateAnalyses = useCallback(
         (notifiMessage) => {
             const message = notifiMessage?.message;
@@ -404,23 +411,35 @@ function Listing(props) {
                     isAnalysisPayload(message.payload) &&
                     data
                 ) {
-                    const analysisStatus = message.payload.status;
+                    const status = message.payload.status;
                     const found = data.analyses?.find(
                         (analysis) => analysis.id === message.payload.id
                     );
 
                     if (found) {
-                        if (analysisStatus !== found.status) {
+                        if (status !== found.status) {
                             const newAnalyses = data.analyses.map((analysis) =>
                                 analysis.id === message.payload.id
                                     ? {
                                           ...analysis,
-                                          status: analysisStatus,
+                                          status,
                                           enddate: message.payload.enddate,
                                       }
                                     : analysis
                             );
                             setData({ ...data, analyses: newAnalyses });
+                        }
+                    } else if (status !== analysisStatus.SUBMITTED) {
+                        // An older analysis that changed status, such as one
+                        // suspended for idleness, may not belong on this page
+                        // or filter, so the listing decides where it goes.
+                        // The refetch changes data, which runs this again for
+                        // the same notification.
+                        if (refetchedFor.current !== message) {
+                            refetchedFor.current = message;
+                            queryClient.invalidateQueries([
+                                ANALYSES_LISTING_QUERY_KEY,
+                            ]);
                         }
                     } else {
                         //add a new analysis record and remove the last record from the page
@@ -447,7 +466,7 @@ function Listing(props) {
                 }
             }
         },
-        [data, setData, rowsPerPage]
+        [data, setData, rowsPerPage, queryClient]
     );
 
     useEffect(() => {
@@ -710,19 +729,17 @@ function Listing(props) {
         queryClient.invalidateQueries([ANALYSES_LISTING_QUERY_KEY]);
     };
 
-    // Only a page with nothing to show yet is replaced by placeholder rows.
-    // Refetches and actions keep the rows visible, and an action disables
-    // only the buttons of the analyses it's acting on.
+    // A page whose rows belong to another page or filter is replaced by
+    // placeholder rows until its own arrive. Refetches of the same page and
+    // actions keep the rows visible, and an action disables only the buttons
+    // of the analyses it's acting on.
     const isLoading = isQueryLoading([
         isInitialLoading,
+        isFetching && dataKey !== hashQueryKey(analysesKey),
         isFetchingUsageSummary,
     ]);
     const pendingIds = [
-        ...(deleteLoading ? deleteTargets : []),
-        ...(relaunchLoading ? relaunchTargets : []),
-        ...(cancelLoading ? cancelTargets.ids : []),
-        ...(extensionLoading ? [extensionTarget.id] : []),
-        ...suspendResumePendingIds,
+        ...new Set([...pending.pendingIds, ...suspendResumePendingIds]),
     ];
     const isRefreshing = isFetching || pendingIds.length > 0;
 

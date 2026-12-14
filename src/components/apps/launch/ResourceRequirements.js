@@ -30,7 +30,7 @@ import buildID from "components/utils/DebugIDUtil";
 import { formatFileSize } from "components/data/utils";
 import FormCheckbox from "components/forms/FormCheckbox";
 import FormSelectField from "components/forms/FormSelectField";
-import TOOL_TYPES from "components/models/ToolTypes";
+import { isInteractiveToolType } from "components/models/ToolTypes";
 
 import {
     Accordion,
@@ -472,7 +472,7 @@ const ResourceRequirementsForm = ({
 }) => {
     const { classes } = useStyles();
     const { t } = useTranslation("launch");
-    const isVICE = overallJobType === TOOL_TYPES.INTERACTIVE;
+    const isVICE = isInteractiveToolType(overallJobType);
 
     return (
         <>

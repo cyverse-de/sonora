@@ -210,12 +210,8 @@ export default function AnalysisSubmissionLanding(props) {
         queryKey: [ANALYSES_LISTING_QUERY_KEY, id],
         queryFn: () => getAnalysis(id),
         enabled: !!id,
-        onSuccess: (data) => {
-            //if the analysis not found a give id, an empty list is returned.
-            if (data?.analyses?.length > 0) {
-                setAnalysis(data?.analyses[0]);
-            }
-        },
+        // An analysis that isn't found comes back as an empty list.
+        onSuccess: (data) => setAnalysis(data?.analyses?.[0]),
     });
 
     const { isFetching: isInfoFetching, error: infoFetchError } =
@@ -330,10 +326,13 @@ export default function AnalysisSubmissionLanding(props) {
         });
     };
 
-    // Only the first load replaces the page with placeholders. Refetches and
-    // actions keep it visible, and an action disables the buttons that would
-    // start another request.
-    const busy = isInitialLoading || isFetchingUsageSummary;
+    // The first load, and moving to another analysis, replace the page with
+    // placeholders. Refetches and actions keep it visible, and an action
+    // disables the buttons that would start another request.
+    const busy =
+        isInitialLoading ||
+        (isFetching && analysis?.id !== id) ||
+        isFetchingUsageSummary;
     const actionPending =
         analysisLoading || extensionLoading || suspendResumeLoading;
 

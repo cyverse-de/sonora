@@ -13,7 +13,7 @@ import { useTranslation } from "i18n";
 import useComponentHeight from "components/utils/useComponentHeight";
 
 import GlobalConstants from "../../../constants";
-import ToolTypes from "components/models/ToolTypes";
+import { isInteractiveToolType } from "components/models/ToolTypes";
 
 import AppStepper, { StepperSkeleton } from "../AppStepper";
 import AppStepDisplay, { BottomNavigationSkeleton } from "../AppStepDisplay";
@@ -419,10 +419,9 @@ const AppLaunchForm = (props) => {
                                         maxTimeLimitSeconds={
                                             max_time_limit_seconds
                                         }
-                                        isVICE={
-                                            overall_job_type ===
-                                            ToolTypes.INTERACTIVE
-                                        }
+                                        isVICE={isInteractiveToolType(
+                                            overall_job_type
+                                        )}
                                     />
                                 ) : activeStepInfo === stepParameters ? (
                                     values.groups?.map((group, index) => (

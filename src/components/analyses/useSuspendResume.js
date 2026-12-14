@@ -12,6 +12,8 @@ import {
     suspendVICEAnalysis,
 } from "serviceFacades/analyses";
 
+import usePendingIds from "./usePendingIds";
+
 /**
  * Picks the error message for a failed suspend or resume, so the user learns
  * why when the reason is one they can act on.
@@ -30,11 +32,19 @@ export const suspendResumeErrorKey = (action, error) => {
     return action === "suspend" ? "suspendError" : "resumeError";
 };
 
-function useAnalysisAction(action, request, successKey, showErrorAnnouncer) {
+function useAnalysisAction(
+    action,
+    request,
+    successKey,
+    showErrorAnnouncer,
+    pending
+) {
     const { t } = useTranslation("analyses");
     const queryClient = useQueryClient();
 
     return useMutation((analysis) => request({ id: analysis.id }), {
+        onMutate: (analysis) => pending.add([analysis.id]),
+        onSettled: (_resp, _error, analysis) => pending.release([analysis.id]),
         onSuccess: (_resp, analysis) => {
             announce({
                 text: t(successKey, { name: analysis.name }),
@@ -65,34 +75,26 @@ function useAnalysisAction(action, request, successKey, showErrorAnnouncer) {
  *  with a request in flight.
  */
 export default function useSuspendResume(showErrorAnnouncer) {
-    const {
-        mutate: suspend,
-        isLoading: suspendLoading,
-        variables: suspendTarget,
-    } = useAnalysisAction(
+    const pending = usePendingIds();
+    const { mutate: suspend } = useAnalysisAction(
         "suspend",
         suspendVICEAnalysis,
         "suspendRequested",
-        showErrorAnnouncer
+        showErrorAnnouncer,
+        pending
     );
-    const {
-        mutate: resume,
-        isLoading: resumeLoading,
-        variables: resumeTarget,
-    } = useAnalysisAction(
+    const { mutate: resume } = useAnalysisAction(
         "resume",
         resumeVICEAnalysis,
         "resumeRequested",
-        showErrorAnnouncer
+        showErrorAnnouncer,
+        pending
     );
 
     return {
         suspend,
         resume,
-        isLoading: suspendLoading || resumeLoading,
-        pendingIds: [
-            suspendLoading && suspendTarget?.id,
-            resumeLoading && resumeTarget?.id,
-        ].filter(Boolean),
+        isLoading: pending.pendingIds.length > 0,
+        pendingIds: pending.pendingIds,
     };
 }

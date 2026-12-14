@@ -22,7 +22,7 @@ import ReferenceGenomeSelect from "components/apps/launch/ReferenceGenomeSelect"
 import AppParamTypes from "components/models/AppParamTypes";
 import AppType from "components/models/AppType";
 import SystemIds from "components/models/systemId";
-import ToolTypes from "components/models/ToolTypes";
+import ToolTypes, { isInteractiveToolType } from "components/models/ToolTypes";
 import Permissions, {
     permissionHierarchy,
 } from "components/models/Permissions";
@@ -299,7 +299,7 @@ export const hasSensitiveParams = (groups) =>
  * and the job type is not interactive.
  */
 export const sensitiveParamsUnsupported = (jobType, groups) =>
-    jobType !== ToolTypes.INTERACTIVE && hasSensitiveParams(groups);
+    !isInteractiveToolType(jobType) && hasSensitiveParams(groups);
 
 export const appUnavailable = (
     app,
@@ -330,7 +330,7 @@ export const getAppTypeDisplay = (app) => {
     }
 
     if (app?.step_count === 1) {
-        if (ToolTypes.INTERACTIVE === app?.overall_job_type) {
+        if (isInteractiveToolType(app?.overall_job_type)) {
             return AppType.interactive.display;
         }
         if (ToolTypes.OSG === app?.overall_job_type) {

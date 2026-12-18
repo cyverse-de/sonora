@@ -28,6 +28,7 @@ import viceRouter from "./api/vice";
 
 import * as authn from "./auth";
 import * as config from "./configuration";
+import { stripIssuerParam } from "./issuerParam";
 
 import compression from "compression";
 
@@ -95,6 +96,11 @@ app.prepare()
 
         logger.info("configuring keycloak");
         server.use(keycloakClient.middleware());
+
+        // Drop the leftover OIDC `iss` parameter so that keycloak-connect never
+        // builds a redirect_uri containing it (Keycloak rejects those).
+        logger.info("adding the middleware to strip the iss query parameter");
+        server.use(stripIssuerParam);
 
         logger.info("adding the /login handler");
         server.get("/login", keycloakClient.protect(), (req, res) => {
